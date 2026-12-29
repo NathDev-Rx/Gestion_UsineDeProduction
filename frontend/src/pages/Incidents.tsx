@@ -6,11 +6,12 @@ import { Chargement, ChoixEtat, dateFr, duree, Indicateur, nombre, Pagination, P
 import { Formulaire, type Champ } from '../composants/Formulaire'
 import { notifier } from '../composants/Notification'
 import { STATUT_INCIDENT } from '../etats'
+import { useGeste } from '../modules'
 
 /** Objectif d'arrêt moyen par incident affiché sur la maquette, en minutes. */
 const CIBLE = 45
 
-type Saisie = { type: 'type'; typeIncident?: TypeIncident } | { type: 'incident'; incident: Incident } | { type: 'declaration' }
+type Saisie = { type: 'type'; typeIncident?: TypeIncident } | { type: 'incident'; incident: Incident } | { type: 'declaration'; ligne?: string }
 
 export function PageIncidents({ profil }: { profil: Profil }) {
   const [reference, setReference] = useState<{ types: TypeIncident[]; synthese: SyntheseIncidents; lots: LotChoix[] } | null>(null)
@@ -46,6 +47,8 @@ export function PageIncidents({ profil }: { profil: Profil }) {
     )
     return () => { actif = false }
   }, [filtre, version])
+
+  useGeste(!!reference?.lots.length && !!reference.types.length, ({ ligne }) => setSaisie({ type: 'declaration', ligne }))
 
   async function enregistrer(chemin: string, methode: string, corps?: unknown) {
     await api(chemin, methode, corps)
@@ -161,7 +164,7 @@ export function PageIncidents({ profil }: { profil: Profil }) {
           regle="RG05 : un incident concerne un et un seul lot et exige un temps d'arrêt. Le numéro et la date sont automatiques."
           valider="Enregistrer l'incident" onFermer={() => setSaisie(null)} onValider={declarer}
           champs={[
-            { nom: 'idLot', libelle: 'Lot de production concerné',
+            { nom: 'idLot', libelle: 'Lot de production concerné', valeur: saisie.ligne && lots.find(l => l.numLigne === saisie.ligne)?.idLot,
               options: lots.map(l => ({ valeur: l.idLot, texte: `${l.idLot} • ${l.numLigne} • ${l.refProduit} ${l.designation}` })) },
             ...champsIncident(),
           ]} />

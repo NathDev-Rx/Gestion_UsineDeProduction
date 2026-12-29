@@ -1,10 +1,12 @@
 import { Pencil, Plus } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { api, type ChoixMaintenance, type Maintenance, type PageMaintenances as Resultat, type Profil, type SyntheseMaintenances } from '../api'
 import { EnTete } from '../composants/Cadre'
 import { aujourdhui, Chargement, dateFr, duree, Indicateur, nombre, Pagination, Puce } from '../composants/Commun'
 import { Formulaire, type Champ } from '../composants/Formulaire'
 import { STATUT_MAINTENANCE } from '../etats'
+import { useGeste } from '../modules'
 
 /** Valeurs du formulaire → corps attendu par l'API. */
 const corps = ({ matricules, pieces, ...v }: Record<string, string>) => ({
@@ -17,9 +19,11 @@ const corps = ({ matricules, pieces, ...v }: Record<string, string>) => ({
 })
 
 export function PageMaintenances({ profil }: { profil: Profil }) {
+  const [parametres] = useSearchParams()
   const [reference, setReference] = useState<{ synthese: SyntheseMaintenances; choix: ChoixMaintenance } | null>(null)
   const [resultat, setResultat] = useState<Resultat | null>(null)
-  const [filtre, setFiltre] = useState({ machine: '', page: 0 })
+  const [filtre, setFiltre] = useState({ machine: parametres.get('machine') ?? '', page: 0 })
+  const [machine, setMachine] = useState<string>()
   const [saisie, setSaisie] = useState<Maintenance | 'nouvelle' | null>(null)
   const [erreur, setErreur] = useState<string | null>(null)
   const [version, setVersion] = useState(0)
@@ -50,6 +54,8 @@ export function PageMaintenances({ profil }: { profil: Profil }) {
     )
     return () => { actif = false }
   }, [filtre, version])
+
+  useGeste(!!reference, contexte => { setMachine(contexte.machine); setSaisie('nouvelle') })
 
   async function enregistrer(chemin: string, methode: string, donnees?: unknown) {
     await api(chemin, methode, donnees)
@@ -100,7 +106,7 @@ export function PageMaintenances({ profil }: { profil: Profil }) {
     <>
       <EnTete titre={titre}>
         <button className="bouton" disabled={!autorisees.length} title={autorisees.length ? undefined : 'Aucune machine sur laquelle intervenir'}
-          onClick={() => setSaisie('nouvelle')}><Plus size={16} />Nouvelle maintenance</button>
+          onClick={() => { setMachine(undefined); setSaisie('nouvelle') }}><Plus size={16} />Nouvelle maintenance</button>
       </EnTete>
       <div className="contenu">
         {erreur && <p className="alerte" role="alert">{erreur}</p>}
@@ -150,7 +156,7 @@ export function PageMaintenances({ profil }: { profil: Profil }) {
           regle="RG06 : un ou plusieurs opérateurs interviennent sur une machine. Une date à venir planifie l'intervention ; les pièces pourront être ajoutées ensuite."
           valider="Enregistrer la maintenance" onFermer={() => setSaisie(null)} onValider={creer}
           champs={[
-            { nom: 'idMachine', libelle: 'Machine concernée',
+            { nom: 'idMachine', libelle: 'Machine concernée', valeur: machine,
               options: autorisees.map(m => ({ valeur: m.idMachine, texte: `${m.idMachine} • ${m.designation} (${m.numLigne})` })) },
             ...champs(),
           ]} />

@@ -1,14 +1,15 @@
 import { Plus } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { api, type Atelier, type JourActivite, type Ligne, type Piece, type Profil, type TableauDeBord } from '../api'
+import { api, type Atelier, type JourActivite, type Ligne, type Machine, type Piece, type Profil, type TableauDeBord } from '../api'
 import { EnTete } from '../composants/Cadre'
 import { alerteStock, Chargement, dateFr, duree, fcfa, Indicateur, Jauge, nb, nombre, Puce } from '../composants/Commun'
-import { ETAT_LIGNE, STATUT_INCIDENT, STATUT_MAINTENANCE } from '../etats'
+import { Plan, lireParc } from '../composants/Plan'
+import { STATUT_INCIDENT, STATUT_MAINTENANCE } from '../etats'
 
 const ACTUALISATION = 60_000
 
-interface Donnees { tableau: TableauDeBord; atelier?: Atelier; lignes: Ligne[]; pieces: Piece[] }
+interface Donnees { tableau: TableauDeBord; atelier?: Atelier; lignes: Ligne[]; parc: Machine[]; pieces: Piece[] }
 
 /** Midi : à l'abri des décalages de fuseau. */
 const jourCourt = (iso: string) => new Date(`${iso}T12:00`).toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '')
@@ -48,16 +49,25 @@ export function PageTableauDeBord({ profil }: { profil: Profil }) {
   useEffect(() => {
     let actif = true
     Promise.all([api<TableauDeBord>('/tableau-de-bord'), api<Atelier[]>('/ateliers'),
-      api<Ligne[]>(`/ateliers/${profil.numAtelier}/lignes`), api<Piece[]>('/pieces')]).then(
-      ([tableau, ateliers, lignes, pieces]) => {
+      lireParc(profil.numAtelier!), api<Piece[]>('/pieces')]).then(
+      ([tableau, ateliers, { lignes, machines }, pieces]) => {
         if (!actif) return
-        setDonnees({ tableau, atelier: ateliers.find(a => a.numAtelier === profil.numAtelier), lignes, pieces })
+        setDonnees({ tableau, atelier: ateliers.find(a => a.numAtelier === profil.numAtelier), lignes, parc: machines, pieces })
         setErreur(null)
       },
       (e: Error) => { if (actif) setErreur(e.message) },
     )
     return () => { actif = false }
   }, [profil.numAtelier, version])
+
+  async function agir(action: () => Promise<void>) {
+    try {
+      await action()
+      setVersion(v => v + 1)
+    } catch (e) {
+      setErreur((e as Error).message)
+    }
+  }
 
   const titre = <>{donnees?.atelier?.libelle ?? 'Atelier'} <span className="insecable">{profil.numAtelier}</span></>
   const alerteErreur = erreur && <p className="alerte" role="alert">{erreur}{' '}
@@ -71,7 +81,7 @@ export function PageTableauDeBord({ profil }: { profil: Profil }) {
     )
   }
 
-  const { tableau: { jours, machines, journal }, lignes, pieces } = donnees
+  const { tableau: { jours, machines, journal }, lignes, parc, pieces } = donnees
   const jour = jours[jours.length - 1]
   const precedents = jours.slice(0, -1)
   const moyenne = precedents.reduce((s, j) => s + j.lots, 0) / precedents.length
@@ -82,7 +92,7 @@ export function PageTableauDeBord({ profil }: { profil: Profil }) {
   return (
     <>
       <EnTete titre={titre}>
-        <Link className="bouton" to="/production" state={{ nouveauLot: true }}><Plus size={16} />Nouveau lot</Link>
+        <Link className="bouton" to="/production" state={{ faire: true }}><Plus size={16} />Nouveau lot</Link>
       </EnTete>
       <div className="contenu">
         {alerteErreur}
@@ -93,32 +103,17 @@ export function PageTableauDeBord({ profil }: { profil: Profil }) {
           </Indicateur>
           <Indicateur titre="Machines disponibles"
             valeur={machines.total ? `${(machines.enService / machines.total * 100).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} %` : '—'}>
-            {machines.enService} sur {machines.total}
-            <span className="parc" aria-hidden="true">{Array.from({ length: machines.total }, (_, i) =>
-              <i key={i} className={i < machines.enService ? undefined : 'arret'} />)}</span></Indicateur>
+            {machines.enService} sur {machines.total}</Indicateur>
           <Indicateur titre="Arrêts aujourd'hui" valeur={duree(jour.minutesArret)}>
             {jour.incidents ? <span className="puce rouge">{nb(jour.incidents, 'incident')}</span> : 'aucun incident'}</Indicateur>
           <Indicateur titre="Stock de pièces" valeur={fcfa(pieces.reduce((s, p) => s + p.prixUnitaireHT * p.qteStock, 0))}>
             {alertes.length ? <span className="puce orange">{nb(alertes.length, 'pièce')} sous le seuil</span> : 'aucune alerte'}</Indicateur>
         </div>
 
+        {lignes.length ? <Plan lignes={lignes} machines={parc} agir={agir} />
+          : <p className="carte vide">Cet atelier n'a pas encore de ligne. <Link className="lien" to="/ateliers">Ajouter une ligne</Link></p>}
+
         <div className="colonnes tableau">
-          <section className="carte">
-            <div className="titre-carte"><h2>7 derniers jours</h2></div>
-            <Barres titre="Lots produits" couleur="lots" jours={semaine} valeur={j => j.lots}
-              detail={j => `${nb(j.lots, 'lot')}, ${nb(j.unites, 'unité')}`} />
-            <Barres titre="Temps d'arrêt (min)" couleur="arrets" jours={semaine} valeur={j => j.minutesArret}
-              detail={j => `${duree(j.minutesArret)} d'arrêt, ${nb(j.incidents, 'incident')}`} />
-          </section>
-
-          <section className="carte">
-            <div className="titre-carte"><h2>État des lignes</h2><Link className="lien" to="/ateliers">Ouvrir le parc</Link></div>
-            {!lignes.length ? <p className="vide">Aucune ligne dans cet atelier.</p>
-              : <ul className="liens">{lignes.map(l => (
-                  <li key={l.numLigne}><div>{l.libelle}<p className="discret">{l.numLigne}, {nb(l.nbMachines, 'machine')}</p></div>
-                    <Puce etat={ETAT_LIGNE[l.etat]} /></li>))}</ul>}
-          </section>
-
           <section className="carte">
             <div className="titre-carte"><h2>Incidents et maintenances récents</h2></div>
             {!journal.length ? <p className="vide">Aucun incident ni maintenance dans cet atelier.</p>
@@ -144,6 +139,12 @@ export function PageTableauDeBord({ profil }: { profil: Profil }) {
                   <li key={p.refPiece}><div><Link className="lien" to={`/pieces?ouvrir=${p.refPiece}`}>{p.refPiece}</Link> {p.libelle}
                       <p className="discret">{alerteStock(p)![0]}</p></div>
                     <span className="nombre">{nombre(p.qteStock)} / {nombre(p.seuilAlerte)}<Jauge piece={p} /></span></li>))}</ul>}
+          </section>
+          <section className="carte semaine" aria-label="7 derniers jours">
+            <Barres titre="Lots produits, 7 jours" couleur="lots" jours={semaine} valeur={j => j.lots}
+              detail={j => `${nb(j.lots, 'lot')}, ${nb(j.unites, 'unité')}`} />
+            <Barres titre="Minutes d'arrêt, 7 jours" couleur="arrets" jours={semaine} valeur={j => j.minutesArret}
+              detail={j => `${duree(j.minutesArret)} d'arrêt, ${nb(j.incidents, 'incident')}`} />
           </section>
         </div>
       </div>

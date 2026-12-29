@@ -4,6 +4,7 @@ import { api, type Equipe, type Operateur } from '../api'
 import { EnTete } from '../composants/Cadre'
 import { Chargement, dateFr, Indicateur, nb, nombre, normaliser, Puce } from '../composants/Commun'
 import { Formulaire } from '../composants/Formulaire'
+import { useGeste } from '../modules'
 
 type Saisie =
   | { type: 'equipe'; equipe?: Equipe }
@@ -28,13 +29,15 @@ export function PagePersonnel() {
     return () => { actif = false }
   }, [version])
 
+  useGeste(!!donnees?.equipes.length, () => setSaisie({ type: 'operateur' }))
+
   async function enregistrer(chemin: string, methode: string, corps?: unknown) {
     await api(chemin, methode, corps)
     setSaisie(null)
     setVersion(v => v + 1)
   }
 
-  const titre = 'Personnel & Équipes'
+  const titre = 'Personnel'
   if (!donnees) {
     return (
       <>

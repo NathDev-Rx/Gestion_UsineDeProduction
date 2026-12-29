@@ -5,8 +5,9 @@ import { api, type Atelier, type Ligne, type Machine, type Profil, type Responsa
 import { EnTete } from '../composants/Cadre'
 import { Chargement, ChoixEtat, dateFr, Indicateur, nb, nombre, Puce } from '../composants/Commun'
 import { Formulaire } from '../composants/Formulaire'
-import { notifier } from '../composants/Notification'
+import { changerEtatLigne, changerEtatMachine, lireParc } from '../composants/Plan'
 import { ETAT_LIGNE, ETAT_MACHINE } from '../etats'
+import { useGeste } from '../modules'
 
 const options = (etats: Record<string, [string, string]>) =>
   Object.entries(etats).map(([valeur, [texte]]) => ({ valeur, texte }))
@@ -47,12 +48,7 @@ export function PageAteliers({ profil }: { profil: Profil }) {
   useEffect(() => charger(api<Atelier[]>('/ateliers'), setAteliers), [charger, version])
   useEffect(() => {
     if (!numAtelier) return
-    const lire = async () => {
-      const lignes = await api<Ligne[]>(`/ateliers/${numAtelier}/lignes`)
-      const machines = await Promise.all(lignes.map(l => api<Machine[]>(`/lignes/${l.numLigne}/machines`)))
-      return { numAtelier, lignes, machines: machines.flat() }
-    }
-    return charger(lire(), setParc)
+    return charger(lireParc(numAtelier), setParc)
   }, [charger, numAtelier, version])
 
   async function ouvrirAtelier(modifie?: Atelier) {
@@ -71,20 +67,21 @@ export function PageAteliers({ profil }: { profil: Profil }) {
     setVersion(v => v + 1)
   }
 
-  async function changerEtat(chemin: string, corps: unknown, message: string) {
+  async function agir(action: () => Promise<void>) {
     try {
-      await enregistrer(chemin, 'PUT', corps)
-      setErreur(null)
-      notifier(message)
+      await action()
+      setVersion(v => v + 1)
     } catch (e) {
       setErreur((e as Error).message)
     }
   }
 
+  useGeste(admin && !!ateliers, () => ouvrirAtelier())
+
   if (!ateliers) {
     return (
       <>
-        <EnTete titre="Ateliers & Machines" />
+        <EnTete titre="Usine" />
         <div className="contenu">{erreur
           ? <p className="alerte" role="alert">{erreur}{' '}
               <button className="lien" onClick={() => setVersion(v => v + 1)}>Réessayer</button></p>
@@ -97,7 +94,7 @@ export function PageAteliers({ profil }: { profil: Profil }) {
 
   return (
     <>
-      <EnTete titre="Ateliers & Machines">
+      <EnTete titre="Usine">
         {admin && <button className="bouton" onClick={() => ouvrirAtelier()}><Plus size={16} />Nouvel atelier</button>}
       </EnTete>
       <div className="contenu">
@@ -149,8 +146,7 @@ export function PageAteliers({ profil }: { profil: Profil }) {
                             <td className="discret">{nb(l.nbOperateurs, 'opérateur')}, {nb(machines.length, 'machine')}</td>
                             <td>{!dirige ? <Puce etat={ETAT_LIGNE[l.etat]} />
                               : <ChoixEtat libelle={`État de ${l.numLigne}`} etat={l.etat} etats={ETAT_LIGNE}
-                                  changer={etat => changerEtat(`/lignes/${l.numLigne}`, { libelle: l.libelle, nbOperateurs: l.nbOperateurs, etat },
-                                    `${l.numLigne} : ${ETAT_LIGNE[etat][0]}`)} />}</td>
+                                  changer={etat => agir(() => changerEtatLigne(l, etat))} />}</td>
                             {dirige && <td className="fin">
                               <button className="icone" title="Rattacher une machine" aria-label={`Rattacher une machine à ${l.numLigne}`}
                                 onClick={() => setSaisie({ type: 'machine', ligne: l })}><Plus size={16} /></button>
@@ -163,8 +159,7 @@ export function PageAteliers({ profil }: { profil: Profil }) {
                               <td>{m.derniereMaintenance ? dateFr(m.derniereMaintenance) : <span className="discret">Aucune</span>}</td>
                               <td>{!dirige ? <Puce etat={ETAT_MACHINE[m.etat]} />
                                 : <ChoixEtat libelle={`État de ${m.idMachine}`} etat={m.etat} etats={ETAT_MACHINE}
-                                    changer={etat => changerEtat(`/machines/${m.idMachine}`, { designation: m.designation, numLigne: m.numLigne, etat },
-                                      `${m.idMachine} : ${ETAT_MACHINE[etat][0]}`)} />}</td>
+                                    changer={etat => agir(() => changerEtatMachine(m, etat))} />}</td>
                               {dirige && <td className="fin"><button className="icone" title="Modifier" aria-label={`Modifier ${m.idMachine}`}
                                 onClick={() => setSaisie({ type: 'machine', ligne: l, machine: m })}><Pencil size={15} /></button></td>}
                             </tr>))}

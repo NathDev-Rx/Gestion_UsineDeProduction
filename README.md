@@ -8,7 +8,9 @@ Java 21 / Spring Boot · React / TypeScript · PostgreSQL 16
 
 ![Page de connexion](docs/connexion.png)
 
-![Tableau de bord](docs/tableau-de-bord.png)
+![Plan de l'atelier du responsable](docs/tableau-de-bord.png)
+
+![Accueil de l'opérateur](docs/operateur.png)
 
 ![Ateliers et machines](docs/ateliers.png)
 

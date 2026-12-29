@@ -5,6 +5,7 @@ import { api, type Achat, type Fournisseur, type PageAchats, type Profil, type S
 import { EnTete } from '../composants/Cadre'
 import { aujourdhui, Chargement, dateFr, fcfa, Indicateur, nb, nombre, normaliser, Pagination } from '../composants/Commun'
 import { Formulaire } from '../composants/Formulaire'
+import { useGeste } from '../modules'
 
 interface Reference { fournisseurs: Fournisseur[]; pieces: { refPiece: string; libelle: string }[]; synthese: SyntheseAchats }
 type Saisie =
@@ -51,13 +52,15 @@ export function PageFournisseurs({ profil }: { profil: Profil }) {
     return () => { actif = false }
   }, [filtre, version])
 
+  useGeste(!admin && !!reference?.fournisseurs.some(f => f.pieces.length), () => setSaisie({ type: 'achat' }))
+
   async function enregistrer(chemin: string, methode: string, corps?: unknown) {
     await api(chemin, methode, corps)
     setSaisie(null)
     setVersion(v => v + 1)
   }
 
-  const titre = 'Fournisseurs & Achats'
+  const titre = 'Achats'
   if (!reference || !resultat) {
     return (
       <>

@@ -48,28 +48,18 @@ export function Cadre({ profil }: { profil: Profil }) {
 
   return (
     <div className="cadre">
-      <aside className="barre">
-        <Marque />
-        <button className="chercher" onClick={() => setRecherche(true)} aria-label="Rechercher">
-          <Search size={15} /><span>Rechercher</span><kbd>{MAC ? '⌘' : 'Ctrl'} K</kbd></button>
+      <header className="barre">
+        <NavLink to="/" className="accueil" aria-label="FabriCore, accueil"><Marque /></NavLink>
         <nav aria-label="Modules" ref={menu}>
-          {[...new Set(modules.map(m => m.groupe))].map(groupe => (
-            <section key={groupe}>
-              <h2>{groupe}</h2>
-              {modules.filter(m => m.groupe === groupe).map(({ chemin, nom, icone: Icone }) => (
-                <NavLink key={chemin} to={chemin}><Icone size={16} strokeWidth={1.75} />{nom}</NavLink>
-              ))}
-            </section>
-          ))}
+          {modules.map(({ chemin, nom }) => <NavLink key={chemin} to={chemin}>{nom}</NavLink>)}
         </nav>
+        <button className="chercher" onClick={() => setRecherche(true)} aria-label="Que voulez-vous faire ?">
+          <Search size={16} /><span>Que voulez-vous faire ?</span><kbd>{MAC ? '⌘' : 'Ctrl'} K</kbd></button>
         <div className="utilisateur">
-          <div>
-            <strong>{profil.nom}</strong>
-            <span>{NOM_ROLE[profil.role]}{profil.numAtelier && <> <span className="insecable">{profil.numAtelier}</span></>}</span>
-          </div>
-          <button className="icone" onClick={deconnecter} aria-label="Se déconnecter" title="Se déconnecter"><LogOut size={16} /></button>
+          <span title={NOM_ROLE[profil.role]}>{profil.nom}</span>
+          <button className="icone" onClick={deconnecter} aria-label="Se déconnecter" title="Se déconnecter"><LogOut size={17} /></button>
         </div>
-      </aside>
+      </header>
       <main key={pathname + search}><Outlet /></main>
       {recherche && <Palette profil={profil} fermer={() => setRecherche(false)} />}
       <Notification />

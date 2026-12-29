@@ -1,8 +1,9 @@
 import { Command } from 'cmdk'
+import { Plus } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api, type Atelier, type Fournisseur, type Piece, type Profil } from '../api'
-import { modulesDe } from '../modules'
+import { gestesDe, modulesDe } from '../modules'
 import { normaliser } from './Commun'
 
 interface Resultat { groupe: string; code: string; nom: string; vers: string }
@@ -13,7 +14,7 @@ const correspond = (valeur: string, saisie: string) =>
 
 const valeurDe = (r: Resultat) => `${r.code} ${r.nom}`
 
-/** Recherche globale (Ctrl K) : modules, ateliers, pièces et fournisseurs accessibles au rôle. */
+/** Recherche globale (Ctrl K) : gestes, modules, ateliers, pièces et fournisseurs accessibles au rôle. */
 export function Palette({ profil, fermer }: { profil: Profil; fermer(): void }) {
   const dialogue = useRef<HTMLDialogElement>(null)
   const naviguer = useNavigate()
@@ -22,6 +23,7 @@ export function Palette({ profil, fermer }: { profil: Profil; fermer(): void }) 
   /** Entrée pressée avant l'arrivée des fiches : le premier résultat s'ouvrira dès qu'il est là. */
   const [attente, setAttente] = useState(false)
   const modules = modulesDe(profil.role)
+  const gestes = gestesDe(profil.role)
 
   useEffect(() => {
     const d = dialogue.current!
@@ -49,9 +51,9 @@ export function Palette({ profil, fermer }: { profil: Profil; fermer(): void }) 
     if (trouvee) aller(trouvee.vers)
   }, [fiches, attente])
 
-  function aller(vers: string) {
+  function aller(vers: string, state?: unknown) {
     fermer()
-    naviguer(vers)
+    naviguer(vers, { state })
   }
 
   return (
@@ -59,12 +61,15 @@ export function Palette({ profil, fermer }: { profil: Profil; fermer(): void }) 
       onCancel={e => { e.preventDefault(); fermer() }}
       onClick={e => { if (e.target === dialogue.current) fermer() }}>
       <Command label="Rechercher" loop
-        onKeyDown={e => { if (e.key === 'Enter' && !fiches && !modules.some(m => correspond(m.nom, saisie))) setAttente(true) }}
+        onKeyDown={e => { if (e.key === 'Enter' && !fiches && ![...modules, ...gestes].some(m => correspond(m.nom, saisie))) setAttente(true) }}
         filter={(valeur, texte) => correspond(valeur, texte) ? 1 : 0}>
-        <Command.Input autoFocus value={saisie} onValueChange={v => { setSaisie(v); setAttente(false) }} placeholder="Module, atelier, pièce, fournisseur…" />
+        <Command.Input autoFocus value={saisie} onValueChange={v => { setSaisie(v); setAttente(false) }} placeholder="Produire, signaler, une pièce, un atelier…" />
         <Command.List>
           <Command.Empty>{fiches ? 'Aucun résultat.' : 'Chargement…'}</Command.Empty>
-          <Command.Group heading="Aller à">
+          <Command.Group heading="Faire">
+            {gestes.map(g => <Command.Item key={g.nom} value={g.nom} onSelect={() => aller(g.chemin, { faire: true })}><Plus size={15} />{g.nom}</Command.Item>)}
+          </Command.Group>
+          <Command.Group heading="Voir">
             {modules.map(({ chemin, nom, icone: Icone }) => (
               <Command.Item key={chemin} value={nom} onSelect={() => aller(chemin)}><Icone size={15} strokeWidth={1.75} />{nom}</Command.Item>))}
           </Command.Group>

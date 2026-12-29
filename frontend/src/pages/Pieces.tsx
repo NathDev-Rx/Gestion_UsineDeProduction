@@ -63,7 +63,7 @@ export function PagePieces({ profil }: { profil: Profil }) {
     setVersion(v => v + 1)
   }
 
-  const titre = 'Pièces & Stocks'
+  const titre = 'Pièces'
   if (!pieces) {
     return (
       <>

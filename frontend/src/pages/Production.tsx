@@ -1,14 +1,14 @@
 import { Pencil, Plus } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
 import { api, type ChoixLot, type Lot, type PageLots, type Produit, type Profil, type SyntheseLots } from '../api'
 import { EnTete } from '../composants/Cadre'
 import { aujourdhui, Chargement, dateFr, fcfa, Indicateur, nb, nombre, Pagination, Puce } from '../composants/Commun'
 import { Formulaire } from '../composants/Formulaire'
+import { useGeste } from '../modules'
 
 type Saisie =
   | { type: 'produit'; produit?: Produit }
-  | { type: 'lot'; lot?: Lot; choix: ChoixLot }
+  | { type: 'lot'; lot?: Lot; ligne?: string; choix: ChoixLot }
 
 export function PageProduction({ profil }: { profil: Profil }) {
   const [produits, setProduits] = useState<Produit[] | null>(null)
@@ -48,22 +48,15 @@ export function PageProduction({ profil }: { profil: Profil }) {
     return () => { actif = false }
   }, [filtre, version])
 
-  async function ouvrirLot(lot?: Lot) {
+  async function ouvrirLot(lot?: Lot, ligne?: string) {
     try {
-      setSaisie({ type: 'lot', lot, choix: await api<ChoixLot>('/lots/choix') })
+      setSaisie({ type: 'lot', lot, ligne, choix: await api<ChoixLot>('/lots/choix') })
     } catch (e) {
       setErreur((e as Error).message)
     }
   }
 
-  // Arrivée par « Nouveau lot » du tableau de bord ; l'état est effacé pour ne pas rouvrir au rechargement.
-  const { state } = useLocation()
-  const naviguer = useNavigate()
-  useEffect(() => {
-    if (!state?.nouveauLot) return
-    naviguer('.', { replace: true, state: null })
-    ouvrirLot()
-  }, [state, naviguer])
+  useGeste(true, ({ ligne }) => ouvrirLot(undefined, ligne))
 
   async function enregistrer(chemin: string, methode: string, corps?: unknown) {
     await api(chemin, methode, corps)
@@ -71,7 +64,7 @@ export function PageProduction({ profil }: { profil: Profil }) {
     setVersion(v => v + 1)
   }
 
-  const titre = 'Production & Lots'
+  const titre = 'Production'
   if (!produits || !synthese || !resultat) {
     return (
       <>
@@ -171,7 +164,7 @@ export function PageProduction({ profil }: { profil: Profil }) {
             : `RG04 : un lot associe des ouvriers, une ligne, une date et un produit. La quantité sera ajoutée au stock du produit.${responsable ? '' : ' Vous serez inscrit comme ouvrier du lot.'}`}
           valider="Enregistrer le lot" onFermer={() => setSaisie(null)}
           champs={[
-            { nom: 'numLigne', libelle: 'Ligne de production', valeur: saisie.lot?.numLigne, fige: !!saisie.lot,
+            { nom: 'numLigne', libelle: 'Ligne de production', valeur: saisie.lot?.numLigne ?? saisie.ligne, fige: !!saisie.lot,
               options: saisie.choix.lignes.map(l => ({ valeur: l.numLigne, texte: `${l.numLigne} • ${l.libelle}` })) },
             { nom: 'refProduit', libelle: 'Produit fabriqué', valeur: saisie.lot?.refProduit ?? produit?.refProduit, fige: !!saisie.lot,
               options: produits.map(p => ({ valeur: p.refProduit, texte: `${p.refProduit} • ${p.designation}` })) },
