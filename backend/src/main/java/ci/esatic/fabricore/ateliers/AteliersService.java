@@ -1,7 +1,6 @@
 package ci.esatic.fabricore.ateliers;
 
 import static ci.esatic.fabricore.commun.RegleMetierException.conflit;
-import static ci.esatic.fabricore.commun.RegleMetierException.interdit;
 import static ci.esatic.fabricore.commun.RegleMetierException.introuvable;
 
 import ci.esatic.fabricore.ateliers.AteliersDto.*;
@@ -174,8 +173,6 @@ class AteliersService {
 
     /** Relu en base à chaque écriture : un changement de responsable prend effet immédiatement. */
     private void verifierDirige(String login, Atelier atelier) {
-        if (!atelier.getNumAtelier().equals(auth.profil(login).numAtelier())) {
-            throw interdit("Vous ne dirigez pas l'atelier " + atelier.getNumAtelier() + ".");
-        }
+        auth.profil(login).verifierDirige(atelier);
     }
 }

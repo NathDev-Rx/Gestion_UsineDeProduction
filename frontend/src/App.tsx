@@ -5,6 +5,7 @@ import { Cadre, EnTete } from './composants/Cadre'
 import { accueilDe, modulesDe } from './modules'
 import { PageAteliers } from './pages/Ateliers'
 import { PageConnexion } from './pages/Connexion'
+import { PageIncidents } from './pages/Incidents'
 import { PagePersonnel } from './pages/Personnel'
 import { PageProduction } from './pages/Production'
 import { useSession } from './session'
@@ -14,6 +15,7 @@ const PAGES: Record<string, ComponentType<{ profil: Profil }>> = {
   '/ateliers': PageAteliers,
   '/personnel': PagePersonnel,
   '/production': PageProduction,
+  '/incidents': PageIncidents,
 }
 
 export function App() {

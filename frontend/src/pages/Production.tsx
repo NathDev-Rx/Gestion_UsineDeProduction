@@ -2,15 +2,13 @@ import { CalendarCheck, Layers, Package, Pencil, Plus } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { api, type ChoixLot, type Lot, type PageLots, type Produit, type Profil, type SyntheseLots } from '../api'
 import { EnTete } from '../composants/Cadre'
-import { dateFr, Indicateur, nb, Puce } from '../composants/Commun'
+import { dateFr, Indicateur, nb, nombre, Pagination, Puce } from '../composants/Commun'
 import { Formulaire } from '../composants/Formulaire'
 
 type Saisie =
   | { type: 'produit'; produit?: Produit }
   | { type: 'lot'; lot?: Lot; choix: ChoixLot }
 
-/** Espace insécable normale : l'espace fine de fr-FR se voit à peine dans cette police. */
-const nombre = (n: number) => n.toLocaleString('fr-FR').replace(/\u202f/g, '\u00a0')
 const fcfa = (n: number) => `${nombre(n)} FCFA`
 /** Date locale du poste au format des champs date (toISOString donnerait la date UTC). */
 const aujourdhui = () => new Date().toLocaleDateString('sv-SE')
@@ -145,15 +143,7 @@ export function PageProduction({ profil }: { profil: Profil }) {
                         aria-label={`Modifier ${l.idLot}`} onClick={() => ouvrirLot(l)}><Pencil size={15} /></button>}</td>}
                     </tr>))}</tbody>
                 </table></div>}
-            {resultat.pages > 1 && (
-              <nav className="pages" aria-label="Pages">
-                <button className="bouton clair" disabled={resultat.page === 0}
-                  onClick={() => setFiltre(f => ({ ...f, page: resultat.page - 1 }))}>Précédent</button>
-                <span>Page {resultat.page + 1} / {resultat.pages}</span>
-                <button className="bouton clair" disabled={resultat.page + 1 >= resultat.pages}
-                  onClick={() => setFiltre(f => ({ ...f, page: resultat.page + 1 }))}>Suivant</button>
-              </nav>
-            )}
+            <Pagination page={resultat.page} pages={resultat.pages} aller={page => setFiltre(f => ({ ...f, page }))} />
           </section>
         </div>
       </div>

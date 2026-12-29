@@ -12,7 +12,7 @@ Java 21 / Spring Boot · React / TypeScript · PostgreSQL 16
 | Ateliers, lignes & machines | US-02, US-04 | ✅ |
 | Personnel, équipes & comptes | US-03 | ✅ |
 | Production & lots | US-05, US-06 | ✅ |
-| Incidents | US-07 | à faire |
+| Incidents | US-07 | ✅ |
 | Maintenances | US-08 | à faire |
 | Pièces & nomenclature | US-09 | à faire |
 | Fournisseurs & achats | US-10 | à faire |
@@ -86,9 +86,24 @@ Ne pas activer le profil `demo` : ses mots de passe sont publics.
 - Le stock ne peut pas devenir négatif.
 - Un produit, une ligne ou un opérateur lié à un lot ne peut plus être supprimé.
 
+## Incidents
+
+| Action | Responsable d'atelier | Opérateur |
+|---|---|---|
+| Consulter types et historique | oui | oui |
+| Déclarer un incident | lots de son atelier | tous les lots |
+| Suivre (statut), corriger, supprimer | son atelier uniquement | non |
+| Gérer les types d'incidents | oui | non |
+
+- Numéro, date et déclarant sont remplis par le système ; l'incident est créé « Ouvert ».
+- Le lot d'un incident est définitif (RG05). Un lot ou un type utilisé par un incident ne peut plus être supprimé.
+- Les indicateurs portent sur le mois en cours, comparé à la même période du mois précédent.
+- L'état d'une ligne reste géré à la main dans « Ateliers & Machines ».
+
 ## Compléments apportés au diagramme de classes
 
 - `LigneFabrication.libelle`, `LigneFabrication.etat` et `Machine.etat` : présents sur les maquettes, absents du diagramme.
 - `LotProduction.quantite` : indispensable à la mise à jour du stock.
+- `Incident` : statut, observations, date de déclaration et déclarant, présents sur la maquette.
 - Classe `Utilisateur` (login, mot de passe haché, administrateur ou non, opérateur lié) : nécessaire à US-01.
 - Un atelier, une ligne ou une équipe peut être créé vide (le diagramme indique `1..*`), puisqu'on saisit le parent avant ses éléments. Une équipe sans membre n'a donc pas encore de responsable.

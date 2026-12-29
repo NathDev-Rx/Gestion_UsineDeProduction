@@ -1,5 +1,7 @@
 package ci.esatic.fabricore.auth;
 
+import ci.esatic.fabricore.ateliers.Atelier;
+import ci.esatic.fabricore.commun.RegleMetierException;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -20,7 +22,17 @@ public class AuthController {
             @NotNull(message = "Le profil est obligatoire.") Role profil) {}
 
     /** numAtelier : atelier dirigé par l'utilisateur, null sinon. */
-    public record Profil(String login, String nom, Role role, String matricule, String numAtelier) {}
+    public record Profil(String login, String nom, Role role, String matricule, String numAtelier) {
+        public boolean dirige(Atelier atelier) {
+            return atelier.getNumAtelier().equals(numAtelier);
+        }
+
+        public void verifierDirige(Atelier atelier) {
+            if (!dirige(atelier)) {
+                throw RegleMetierException.interdit("Vous ne dirigez pas l'atelier " + atelier.getNumAtelier() + ".");
+            }
+        }
+    }
 
     public record Session(String jeton, Profil utilisateur) {}
 

@@ -5,7 +5,7 @@ export interface Champ {
   nom: string
   libelle: string
   valeur?: string | number
-  type?: 'text' | 'number' | 'date' | 'password'
+  type?: 'textarea' | 'text' | 'number' | 'date' | 'password'
   /** Présent : liste déroulante. */
   options?: { valeur: string; texte: string }[]
   /** Avec `options` : cases à cocher ; la valeur est la liste des choix séparés par des virgules. */
@@ -31,7 +31,8 @@ interface Props {
   onValider(valeurs: Record<string, string>): Promise<void>
   /** Absent en création. */
   onSupprimer?(): Promise<void>
-  onFermer(): void
+  /** Absent : le formulaire est intégré à la page au lieu de s'ouvrir dans une fenêtre. */
+  onFermer?(): void
 }
 
 /** Fenêtre de saisie commune à tous les modules : erreurs par champ, suppression confirmée. */
@@ -43,7 +44,8 @@ export function Formulaire({ titre, regle, champs, valider, onValider, onSupprim
   const [confirmation, setConfirmation] = useState(false)
 
   useEffect(() => {
-    const d = dialogue.current!
+    const d = dialogue.current
+    if (!d) return
     d.showModal()
     return () => d.close()
   }, [])
@@ -71,16 +73,15 @@ export function Formulaire({ titre, regle, champs, valider, onValider, onSupprim
     }))))
   }
 
-  return (
-    <dialog ref={dialogue} aria-labelledby={id} onCancel={e => { e.preventDefault(); if (!enCours) onFermer() }}>
-      <form onSubmit={soumettre}>
+  const formulaire = (
+      <form className="formulaire" aria-labelledby={id} onSubmit={soumettre}>
         <h2 id={id}>{titre}</h2>
         {regle && <p className="regle">{regle}</p>}
         {champs.map((c, i) => {
           const message = erreur?.champs[c.nom]
           const communs = {
             id: `${id}-${c.nom}`, name: c.nom, defaultValue: c.valeur ?? '', disabled: c.fige, required: !c.facultatif,
-            autoFocus: i === champs.findIndex(x => !x.fige),
+            autoFocus: !!onFermer && i === champs.findIndex(x => !x.fige),
             'aria-invalid': message ? true : undefined,
             'aria-describedby': message || c.aide ? `${id}-${c.nom}-aide` : undefined,
           }
@@ -108,6 +109,8 @@ export function Formulaire({ titre, regle, champs, valider, onValider, onSupprim
                       : !c.valeur && <option value="" disabled>Choisir…</option>}
                     {c.options.map(o => <option key={o.valeur} value={o.valeur}>{o.texte}</option>)}
                   </select>
+                : c.type === 'textarea'
+                ? <textarea {...communs} maxLength={c.max} rows={3} />
                 : <input {...communs} type={c.type ?? 'text'} min={c.de ?? (c.type === 'number' ? 1 : undefined)} max={c.a}
                     maxLength={c.max ?? (c.code ? 20 : 100)} className={c.code ? 'code' : undefined} autoComplete={c.type === 'password' ? 'new-password' : 'off'} />}
               {(message || c.aide) &&
@@ -124,10 +127,15 @@ export function Formulaire({ titre, regle, champs, valider, onValider, onSupprim
             : <button type="button" className="bouton lien-danger" disabled={enCours}
                 onClick={() => setConfirmation(true)}>Supprimer</button>)}
           <span />
-          <button type="button" className="bouton clair" disabled={enCours} onClick={onFermer}>Annuler</button>
+          {onFermer && <button type="button" className="bouton clair" disabled={enCours} onClick={onFermer}>Annuler</button>}
           <button className="bouton" disabled={enCours}>{valider}</button>
         </div>
       </form>
+  )
+  if (!onFermer) return formulaire
+  return (
+    <dialog ref={dialogue} aria-labelledby={id} onCancel={e => { e.preventDefault(); if (!enCours) onFermer() }}>
+      {formulaire}
     </dialog>
   )
 }

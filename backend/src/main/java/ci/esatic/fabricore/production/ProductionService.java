@@ -1,7 +1,6 @@
 package ci.esatic.fabricore.production;
 
 import static ci.esatic.fabricore.commun.RegleMetierException.conflit;
-import static ci.esatic.fabricore.commun.RegleMetierException.interdit;
 import static ci.esatic.fabricore.commun.RegleMetierException.introuvable;
 import static ci.esatic.fabricore.commun.RegleMetierException.invalide;
 
@@ -9,6 +8,7 @@ import ci.esatic.fabricore.ateliers.LigneFabrication;
 import ci.esatic.fabricore.auth.AuthController.Profil;
 import ci.esatic.fabricore.auth.AuthService;
 import ci.esatic.fabricore.auth.Role;
+import ci.esatic.fabricore.incidents.IncidentRepository;
 import ci.esatic.fabricore.personnel.Operateur;
 import ci.esatic.fabricore.personnel.OperateurRepository;
 import ci.esatic.fabricore.production.ProductionDto.*;
@@ -30,14 +30,16 @@ class ProductionService {
 
     private final ProduitRepository produits;
     private final LotRepository lots;
+    private final IncidentRepository incidents;
     private final OperateurRepository operateurs;
     private final AuthService auth;
     private final EntityManager em;
 
-    ProductionService(ProduitRepository produits, LotRepository lots, OperateurRepository operateurs,
-                      AuthService auth, EntityManager em) {
+    ProductionService(ProduitRepository produits, LotRepository lots, IncidentRepository incidents,
+                      OperateurRepository operateurs, AuthService auth, EntityManager em) {
         this.produits = produits;
         this.lots = lots;
+        this.incidents = incidents;
         this.operateurs = operateurs;
         this.auth = auth;
         this.em = em;
@@ -82,9 +84,9 @@ class ProductionService {
 
     @Transactional(readOnly = true)
     PageLots listerLots(String login, String refProduit, int page) {
-        String monAtelier = atelierDirige(auth.profil(login));
+        Profil profil = auth.profil(login);
         var resultat = lots.lister(refProduit, PageRequest.of(Math.max(page, 0), LOTS_PAR_PAGE));
-        return new PageLots(resultat.map(l -> vue(l, monAtelier)).getContent(),
+        return new PageLots(resultat.map(l -> vue(l, profil)).getContent(),
                 resultat.getNumber(), resultat.getTotalPages(), resultat.getTotalElements());
     }
 
@@ -108,7 +110,7 @@ class ProductionService {
         if (profil.role() == Role.OPERATEUR) {
             matricules = List.of(profil.matricule());
         } else {
-            verifierDirige(profil, ligne);
+            profil.verifierDirige(ligne.getAtelier());
         }
         Produit produit = produit(d.refProduit());
         String idLot = "LOT-%03d".formatted(lots.prochainNumero());
@@ -126,6 +128,9 @@ class ProductionService {
 
     void supprimerLot(String login, String idLot) {
         LotProduction lot = lotDirige(login, idLot);
+        if (incidents.existsByLot(lot)) {
+            throw conflit("Des incidents sont déclarés sur le lot " + idLot + " : il doit être conservé.");
+        }
         lots.delete(lot);
         varierStock(lot.getProduit().getRefProduit(), -lot.getQuantite());
     }
@@ -157,30 +162,19 @@ class ProductionService {
     private LotProduction lotDirige(String login, String idLot) {
         LotProduction lot = lots.verrouiller(idLot)
                 .orElseThrow(() -> introuvable("Le lot " + idLot + " n'existe pas."));
-        verifierDirige(auth.profil(login), lot.getLigne());
+        auth.profil(login).verifierDirige(lot.getLigne().getAtelier());
         return lot;
-    }
-
-    private void verifierDirige(Profil profil, LigneFabrication ligne) {
-        String numAtelier = ligne.getAtelier().getNumAtelier();
-        if (!numAtelier.equals(atelierDirige(profil))) {
-            throw interdit("Vous ne dirigez pas l'atelier " + numAtelier + ".");
-        }
-    }
-
-    private static String atelierDirige(Profil profil) {
-        return profil.role() == Role.RESPONSABLE_ATELIER ? profil.numAtelier() : null;
     }
 
     private static OuvrierVue vue(Operateur o) {
         return new OuvrierVue(o.getMatricule(), o.getNomComplet());
     }
 
-    private static LotVue vue(LotProduction l, String monAtelier) {
-        String numAtelier = l.getLigne().getAtelier().getNumAtelier();
-        return new LotVue(l.getIdLot(), l.getDateProduction(), l.getQuantite(), l.getLigne().getNumLigne(), numAtelier,
+    private static LotVue vue(LotProduction l, Profil profil) {
+        var atelier = l.getLigne().getAtelier();
+        return new LotVue(l.getIdLot(), l.getDateProduction(), l.getQuantite(), l.getLigne().getNumLigne(), atelier.getNumAtelier(),
                 l.getProduit().getRefProduit(), l.getProduit().getDesignation(),
                 l.getOuvriers().stream().map(ProductionService::vue).sorted(Comparator.comparing(OuvrierVue::nom)).toList(),
-                numAtelier.equals(monAtelier));
+                profil.dirige(atelier));
     }
 }

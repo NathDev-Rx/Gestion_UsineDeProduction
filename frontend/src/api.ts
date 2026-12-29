@@ -33,6 +33,17 @@ export interface PageLots { lots: Lot[]; page: number; pages: number; total: num
 export interface ChoixLot { lignes: { numLigne: string; libelle: string }[]; ouvriers: Ouvrier[] }
 export interface SyntheseLots { lotsJour: number; lotsSemaine: number; quantiteSemaine: number }
 
+export interface TypeIncident { codeType: string; libelle: string; casMois: number; casTotal: number }
+export type StatutIncident = 'OUVERT' | 'SUIVI' | 'RESOLU'
+export interface Incident {
+  numIncident: string; dateDeclaration: string; tempsArret: number; observations: string | null; statut: StatutIncident
+  idLot: string; numLigne: string; codeType: string; libelleType: string; matricule: string; nomDeclarant: string
+  modifiable: boolean
+}
+export interface PageIncidents { incidents: Incident[]; page: number; pages: number; total: number }
+export interface LotChoix { idLot: string; numLigne: string; refProduit: string; designation: string }
+export interface SyntheseIncidents { incidents: number; incidentsPrecedents: number; tempsArret: number }
+
 export class ErreurApi extends Error {
   constructor(message: string, readonly statut: number, readonly champs: Record<string, string> = {}) {
     super(message)

@@ -11,7 +11,7 @@ export const MODULES: Module[] = [
   { chemin: '/ateliers', nom: 'Ateliers & Machines', groupe: 'Structure & RH', icone: Factory, roles: [A, R], prevu: null },
   { chemin: '/personnel', nom: 'Personnel & Équipes', groupe: 'Structure & RH', icone: Users, roles: [A], prevu: null },
   { chemin: '/production', nom: 'Production & Lots', groupe: 'Opérations', icone: Layers, roles: [R, O], prevu: null },
-  { chemin: '/incidents', nom: 'Incidents', groupe: 'Opérations', icone: TriangleAlert, roles: [R, O], prevu: 'Sprint 2 (US-07)' },
+  { chemin: '/incidents', nom: 'Incidents', groupe: 'Opérations', icone: TriangleAlert, roles: [R, O], prevu: null },
   { chemin: '/maintenances', nom: 'Maintenances', groupe: 'Opérations', icone: Wrench, roles: [R, O], prevu: 'Sprint 3 (US-08)' },
   { chemin: '/pieces', nom: 'Pièces & Stocks', groupe: 'Logistique', icone: Boxes, roles: [R], prevu: 'Sprint 3 (US-09)' },
   { chemin: '/fournisseurs', nom: 'Fournisseurs & Achats', groupe: 'Logistique', icone: Truck, roles: [A, R], prevu: 'Sprint 3 (US-10)' },
