@@ -1,2 +1,73 @@
 # Gestion_UsineDeProduction
-Conçu avec la méthode agile 
+Conçu avec la méthode agile
+
+**FabriCore** : application web de gestion intégrée d'une usine.
+Java 21 / Spring Boot · React / TypeScript · PostgreSQL 16
+
+## Avancement
+
+| Module | User stories | État |
+|---|---|---|
+| Authentification par rôle | US-01 | ✅ |
+| Ateliers, lignes & machines | US-02, US-04 | ✅ |
+| Personnel & équipes | US-03 | à faire |
+| Production & lots | US-05, US-06 | à faire |
+| Incidents | US-07 | à faire |
+| Maintenances | US-08 | à faire |
+| Pièces & nomenclature | US-09 | à faire |
+| Fournisseurs & achats | US-10 | à faire |
+| Tableau de bord | figure 18 | à faire |
+
+## Démarrer
+
+Prérequis : JDK 21, Maven, Node 22, Docker (ou un PostgreSQL local avec les bases `fabricore` et `fabricore_test`).
+
+```bash
+docker compose up -d
+
+cd backend
+SPRING_PROFILES_ACTIVE=demo mvn spring-boot:run
+# PowerShell : $env:SPRING_PROFILES_ACTIVE="demo"; mvn spring-boot:run
+
+cd frontend          # dans un autre terminal
+npm install
+npm run dev          # http://localhost:5173
+```
+
+Le profil `demo` charge les données des maquettes si la base est vide. Mot de passe commun : `fabricore`.
+
+| Profil | Identifiant |
+|---|---|
+| Administrateur | `admin@esatic.ci` |
+| Responsable AT-01 | `kassamba.idriss@esatic.ci` |
+| Responsable AT-02 | `kone.moussa@esatic.ci` |
+| Opérateur | `kouadio.m@esatic.ci` |
+
+Tests : `cd backend && mvn test` (base `fabricore_test`).
+
+## Configuration hors démonstration
+
+Variables : `DB_URL`, `DB_USER`, `DB_PASSWORD`, `JWT_SECRET` (32 caractères minimum), et
+`ADMIN_LOGIN` / `ADMIN_PASSWORD` pour créer le premier administrateur sur une base vide.
+Ne pas activer le profil `demo` : ses mots de passe sont publics.
+
+## Organisation
+
+- `backend/src/main/java/ci/esatic/fabricore/` : un paquet par module (`auth`, `ateliers`, `personnel`…)
+- `backend/src/main/resources/db/migration/` : schéma versionné par Flyway, une migration par module
+- `frontend/src/modules.ts` : menu et droits d'accès par rôle
+- `frontend/src/pages/` : un écran par module
+
+## Droits du module Ateliers
+
+| Action | Administrateur | Responsable d'atelier | Opérateur |
+|---|---|---|---|
+| Consulter ateliers, lignes, machines | oui | oui | non |
+| Gérer les ateliers | oui | non | non |
+| Gérer les lignes et machines | non | son atelier uniquement | non |
+
+## Compléments apportés au diagramme de classes
+
+- `LigneFabrication.libelle`, `LigneFabrication.etat` et `Machine.etat` : présents sur les maquettes, absents du diagramme.
+- Classe `Utilisateur` (login, mot de passe haché, rôle, opérateur lié) : nécessaire à US-01.
+- Un atelier ou une ligne peut être créé vide (le diagramme indique `1..*`), puisqu'on saisit le parent avant ses éléments.

@@ -1,0 +1,67 @@
+export type Role = 'ADMIN' | 'RESPONSABLE_ATELIER' | 'OPERATEUR'
+export type EtatLigne = 'ACTIVE' | 'INCIDENT' | 'MAINTENANCE'
+export type EtatMachine = 'EN_SERVICE' | 'REVISION' | 'EN_PANNE'
+
+export interface Profil { login: string; nom: string; role: Role; matricule: string | null; numAtelier: string | null }
+export interface Session { jeton: string; utilisateur: Profil }
+export interface Synthese { ateliers: number; lignes: number; lignesActives: number; machines: number }
+export interface Atelier {
+  numAtelier: string; libelle: string; matriculeResponsable: string; nomResponsable: string
+  nbLignes: number; nbLignesActives: number; nbMachines: number
+}
+export interface Ligne {
+  numLigne: string; libelle: string; nbOperateurs: number; etat: EtatLigne; numAtelier: string; nbMachines: number
+}
+export interface Machine { idMachine: string; designation: string; etat: EtatMachine; numLigne: string }
+export interface ResponsablePossible { matricule: string; nom: string }
+
+export class ErreurApi extends Error {
+  constructor(message: string, readonly statut: number, readonly champs: Record<string, string> = {}) {
+    super(message)
+  }
+}
+
+const CLE = 'fabricore.jeton'
+
+/** « Rester connecté » garde le jeton après fermeture du navigateur ; sinon il vit le temps de l'onglet. */
+export const jeton = {
+  lire: () => sessionStorage.getItem(CLE) ?? localStorage.getItem(CLE),
+  garder(valeur: string, durable: boolean) {
+    jeton.oublier()
+    ;(durable ? localStorage : sessionStorage).setItem(CLE, valeur)
+  },
+  oublier() {
+    sessionStorage.removeItem(CLE)
+    localStorage.removeItem(CLE)
+  },
+}
+
+/** Déclenché quand le serveur refuse le jeton (expiré ou révoqué). */
+export const SESSION_EXPIREE = 'fabricore:session-expiree'
+
+export async function api<T = void>(chemin: string, methode = 'GET', corps?: unknown): Promise<T> {
+  const entetes: Record<string, string> = {}
+  const courant = jeton.lire()
+  if (courant && chemin !== '/auth/connexion') entetes.Authorization = `Bearer ${courant}`
+  if (corps !== undefined) entetes['Content-Type'] = 'application/json'
+
+  let reponse: Response
+  try {
+    reponse = await fetch(`/api${chemin}`, {
+      method: methode, headers: entetes, body: corps === undefined ? undefined : JSON.stringify(corps),
+    })
+  } catch {
+    throw new ErreurApi('Serveur injoignable. Vérifiez votre connexion.', 0)
+  }
+  const texte = await reponse.text()
+  if (!reponse.ok) {
+    if (reponse.status === 401 && entetes.Authorization) window.dispatchEvent(new Event(SESSION_EXPIREE))
+    let probleme: { detail?: string; erreurs?: Record<string, string> } = {}
+    try { probleme = JSON.parse(texte) } catch { /* réponse sans corps JSON (proxy, 401, 403) */ }
+    const defaut = reponse.status === 403 ? "Vous n'avez pas les droits pour cette action."
+      : reponse.status >= 500 ? 'Le serveur est indisponible. Réessayez dans un instant.'
+      : 'La demande a été refusée.'
+    throw new ErreurApi(probleme.detail ?? defaut, reponse.status, probleme.erreurs)
+  }
+  return (texte ? JSON.parse(texte) : undefined) as T
+}

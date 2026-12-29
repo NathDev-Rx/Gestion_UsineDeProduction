@@ -1,0 +1,106 @@
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { ErreurApi } from '../api'
+
+export interface Champ {
+  nom: string
+  libelle: string
+  valeur?: string | number
+  type?: 'text' | 'number'
+  /** Présent : liste déroulante. */
+  options?: { valeur: string; texte: string }[]
+  /** Identifiant : majuscules, non modifiable après création. */
+  code?: boolean
+  fige?: boolean
+  aide?: string
+}
+
+interface Props {
+  titre: string
+  regle?: ReactNode
+  champs: Champ[]
+  valider: string
+  onValider(valeurs: Record<string, string>): Promise<void>
+  /** Absent en création. */
+  onSupprimer?(): Promise<void>
+  onFermer(): void
+}
+
+/** Fenêtre de saisie commune à tous les modules : erreurs par champ, suppression confirmée. */
+export function Formulaire({ titre, regle, champs, valider, onValider, onSupprimer, onFermer }: Props) {
+  const dialogue = useRef<HTMLDialogElement>(null)
+  const id = useId()
+  const [erreur, setErreur] = useState<ErreurApi | null>(null)
+  const [enCours, setEnCours] = useState(false)
+  const [confirmation, setConfirmation] = useState(false)
+
+  useEffect(() => {
+    const d = dialogue.current!
+    d.showModal()
+    return () => d.close()
+  }, [])
+
+  async function executer(action: () => Promise<void>) {
+    setEnCours(true)
+    setErreur(null)
+    try {
+      await action()
+    } catch (e) {
+      setErreur(e instanceof ErreurApi ? e : new ErreurApi('Erreur inattendue.', 0))
+      setConfirmation(false)
+      setEnCours(false)
+    }
+  }
+
+  function soumettre(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    const donnees = new FormData(e.currentTarget)
+    executer(() => onValider(Object.fromEntries(champs.map(c => {
+      const v = String(donnees.get(c.nom) ?? c.valeur ?? '').trim()
+      return [c.nom, c.code ? v.toUpperCase() : v]
+    }))))
+  }
+
+  return (
+    <dialog ref={dialogue} aria-labelledby={id} onCancel={e => { e.preventDefault(); if (!enCours) onFermer() }}>
+      <form onSubmit={soumettre}>
+        <h2 id={id}>{titre}</h2>
+        {regle && <p className="regle">{regle}</p>}
+        {champs.map((c, i) => {
+          const message = erreur?.champs[c.nom]
+          const communs = {
+            id: `${id}-${c.nom}`, name: c.nom, defaultValue: c.valeur ?? '', disabled: c.fige, required: true,
+            autoFocus: i === champs.findIndex(x => !x.fige),
+            'aria-invalid': message ? true : undefined,
+            'aria-describedby': message || c.aide ? `${id}-${c.nom}-aide` : undefined,
+          }
+          return (
+            <div className="champ" key={c.nom}>
+              <label htmlFor={communs.id}>{c.libelle}</label>
+              {c.options
+                ? <select {...communs}>
+                    {!c.valeur && <option value="" disabled>Choisir…</option>}
+                    {c.options.map(o => <option key={o.valeur} value={o.valeur}>{o.texte}</option>)}
+                  </select>
+                : <input {...communs} type={c.type ?? 'text'} min={c.type === 'number' ? 1 : undefined}
+                    maxLength={c.code ? 20 : 100} className={c.code ? 'code' : undefined} autoComplete="off" />}
+              {(message || c.aide) &&
+                <small id={`${id}-${c.nom}-aide`} className={message ? 'erreur' : undefined}>{message ?? c.aide}</small>}
+            </div>
+          )
+        })}
+        {erreur && <p className="alerte" role="alert">{erreur.message}</p>}
+        <div className="actions">
+          {onSupprimer && (confirmation
+            ? <button type="button" className="bouton danger" disabled={enCours} onClick={() => executer(onSupprimer)}>
+                Confirmer la suppression
+              </button>
+            : <button type="button" className="bouton lien-danger" disabled={enCours}
+                onClick={() => setConfirmation(true)}>Supprimer</button>)}
+          <span />
+          <button type="button" className="bouton clair" disabled={enCours} onClick={onFermer}>Annuler</button>
+          <button className="bouton" disabled={enCours}>{valider}</button>
+        </div>
+      </form>
+    </dialog>
+  )
+}

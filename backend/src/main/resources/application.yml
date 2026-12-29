@@ -1,0 +1,24 @@
+spring:
+  application:
+    name: fabricore
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/fabricore}
+    username: ${DB_USER:fabricore}
+    password: ${DB_PASSWORD:fabricore}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate   # le schéma appartient à Flyway
+  mvc:
+    problemdetails:
+      enabled: true
+
+fabricore:
+  jwt:
+    # 32 caractères minimum. Vide : clé aléatoire à chaque démarrage (sessions perdues au redémarrage).
+    secret: ${JWT_SECRET:}
+    duree: 8h
+  # Compte administrateur créé au premier démarrage si la base ne contient aucun utilisateur.
+  admin:
+    login: ${ADMIN_LOGIN:}
+    mot-de-passe: ${ADMIN_PASSWORD:}
