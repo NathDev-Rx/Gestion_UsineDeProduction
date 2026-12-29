@@ -8,12 +8,18 @@ export interface Champ {
   type?: 'text' | 'number' | 'date' | 'password'
   /** Présent : liste déroulante. */
   options?: { valeur: string; texte: string }[]
+  /** Avec `options` : cases à cocher ; la valeur est la liste des choix séparés par des virgules. */
+  multiple?: boolean
   /** Identifiant : majuscules, non modifiable après création. */
   code?: boolean
   fige?: boolean
   /** Champ non obligatoire ; pour une liste, texte du choix vide. */
   facultatif?: string | true
+  /** Longueur maximale. */
   max?: number
+  /** Bornes d'un nombre ou d'une date. */
+  de?: number | string
+  a?: number | string
   aide?: string
 }
 
@@ -58,6 +64,7 @@ export function Formulaire({ titre, regle, champs, valider, onValider, onSupprim
     e.preventDefault()
     const donnees = new FormData(e.currentTarget)
     executer(() => onValider(Object.fromEntries(champs.map(c => {
+      if (c.multiple) return [c.nom, donnees.getAll(c.nom).join(',')]
       const brut = String(donnees.get(c.nom) ?? c.valeur ?? '')
       const v = c.type === 'password' ? brut : brut.trim()
       return [c.nom, c.code ? v.toUpperCase() : v]
@@ -77,6 +84,21 @@ export function Formulaire({ titre, regle, champs, valider, onValider, onSupprim
             'aria-invalid': message ? true : undefined,
             'aria-describedby': message || c.aide ? `${id}-${c.nom}-aide` : undefined,
           }
+          if (c.multiple) {
+            const coches = String(c.valeur ?? '').split(',')
+            return (
+              <fieldset className="champ" key={c.nom} aria-describedby={communs['aria-describedby']}>
+                <legend>{c.libelle}</legend>
+                <div className="cases">
+                  {c.options!.map(o => (
+                    <label key={o.valeur}><input type="checkbox" name={c.nom} value={o.valeur}
+                      defaultChecked={coches.includes(o.valeur)} />{o.texte}</label>))}
+                </div>
+                {(message || c.aide) &&
+                  <small id={`${id}-${c.nom}-aide`} className={message ? 'erreur' : undefined}>{message ?? c.aide}</small>}
+              </fieldset>
+            )
+          }
           return (
             <div className="champ" key={c.nom}>
               <label htmlFor={communs.id}>{c.libelle}</label>
@@ -86,7 +108,7 @@ export function Formulaire({ titre, regle, champs, valider, onValider, onSupprim
                       : !c.valeur && <option value="" disabled>Choisir…</option>}
                     {c.options.map(o => <option key={o.valeur} value={o.valeur}>{o.texte}</option>)}
                   </select>
-                : <input {...communs} type={c.type ?? 'text'} min={c.type === 'number' ? 1 : undefined}
+                : <input {...communs} type={c.type ?? 'text'} min={c.de ?? (c.type === 'number' ? 1 : undefined)} max={c.a}
                     maxLength={c.max ?? (c.code ? 20 : 100)} className={c.code ? 'code' : undefined} autoComplete={c.type === 'password' ? 'new-password' : 'off'} />}
               {(message || c.aide) &&
                 <small id={`${id}-${c.nom}-aide`} className={message ? 'erreur' : undefined}>{message ?? c.aide}</small>}

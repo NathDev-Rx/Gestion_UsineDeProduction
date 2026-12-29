@@ -8,6 +8,7 @@ import ci.esatic.fabricore.ateliers.AteliersDto.*;
 import ci.esatic.fabricore.auth.AuthService;
 import ci.esatic.fabricore.personnel.Operateur;
 import ci.esatic.fabricore.personnel.OperateurRepository;
+import ci.esatic.fabricore.production.LotRepository;
 import jakarta.persistence.EntityManager;
 import java.util.List;
 import org.springframework.stereotype.Service;
@@ -24,15 +25,17 @@ class AteliersService {
     private final LigneRepository lignes;
     private final MachineRepository machines;
     private final OperateurRepository operateurs;
+    private final LotRepository lots;
     private final AuthService auth;
     private final EntityManager em;
 
     AteliersService(AtelierRepository ateliers, LigneRepository lignes, MachineRepository machines,
-                    OperateurRepository operateurs, AuthService auth, EntityManager em) {
+                    OperateurRepository operateurs, LotRepository lots, AuthService auth, EntityManager em) {
         this.ateliers = ateliers;
         this.lignes = lignes;
         this.machines = machines;
         this.operateurs = operateurs;
+        this.lots = lots;
         this.auth = auth;
         this.em = em;
     }
@@ -112,6 +115,9 @@ class AteliersService {
         LigneFabrication ligne = ligneDirigee(login, numLigne);
         if (machines.existsByLigne(ligne)) {
             throw conflit("La ligne " + numLigne + " comporte encore des machines : déplacez-les ou supprimez-les.");
+        }
+        if (lots.existsByLigne(ligne)) {
+            throw conflit("La ligne " + numLigne + " a déjà produit des lots : son historique doit être conservé.");
         }
         lignes.delete(ligne);
     }

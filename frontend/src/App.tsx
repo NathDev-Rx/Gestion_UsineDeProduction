@@ -6,12 +6,14 @@ import { accueilDe, modulesDe } from './modules'
 import { PageAteliers } from './pages/Ateliers'
 import { PageConnexion } from './pages/Connexion'
 import { PagePersonnel } from './pages/Personnel'
+import { PageProduction } from './pages/Production'
 import { useSession } from './session'
 
 /** Écrans livrés ; les autres modules affichent leur sprint prévu. */
 const PAGES: Record<string, ComponentType<{ profil: Profil }>> = {
   '/ateliers': PageAteliers,
   '/personnel': PagePersonnel,
+  '/production': PageProduction,
 }
 
 export function App() {

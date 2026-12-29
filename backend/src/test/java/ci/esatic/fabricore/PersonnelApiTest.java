@@ -79,12 +79,13 @@ class PersonnelApiTest extends ApiTest {
 
     @Test
     void supprimerUnOperateurSupprimeSonCompte() throws Exception {
-        en(ADMIN, put("/api/operateurs/OP-015/compte"), """
-                {"login": "Diallo.S@esatic.ci", "motDePasse": "motdepasse1"}""").andExpect(status().isNoContent());
-        String jeton = jeton("diallo.s@esatic.ci", "motdepasse1", "OPERATEUR");
-        en(ADMIN, delete("/api/operateurs/OP-015"), null).andExpect(status().isNoContent());
+        en(ADMIN, post("/api/operateurs"), NOUVEAU).andExpect(status().isCreated());
+        en(ADMIN, put("/api/operateurs/OP-020/compte"), """
+                {"login": "NGuessan.A@esatic.ci", "motDePasse": "motdepasse1"}""").andExpect(status().isNoContent());
+        String jeton = jeton("nguessan.a@esatic.ci", "motdepasse1", "OPERATEUR");
+        en(ADMIN, delete("/api/operateurs/OP-020"), null).andExpect(status().isNoContent());
         mvc.perform(get("/api/auth/moi").header("Authorization", jeton)).andExpect(status().isUnauthorized());
-        connexion("diallo.s@esatic.ci", "motdepasse1", "OPERATEUR").andExpect(status().isUnauthorized());
+        connexion("nguessan.a@esatic.ci", "motdepasse1", "OPERATEUR").andExpect(status().isUnauthorized());
     }
 
     @Test

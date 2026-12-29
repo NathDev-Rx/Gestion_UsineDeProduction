@@ -11,7 +11,7 @@ Java 21 / Spring Boot · React / TypeScript · PostgreSQL 16
 | Authentification par rôle | US-01 | ✅ |
 | Ateliers, lignes & machines | US-02, US-04 | ✅ |
 | Personnel, équipes & comptes | US-03 | ✅ |
-| Production & lots | US-05, US-06 | à faire |
+| Production & lots | US-05, US-06 | ✅ |
 | Incidents | US-07 | à faire |
 | Maintenances | US-08 | à faire |
 | Pièces & nomenclature | US-09 | à faire |
@@ -73,8 +73,22 @@ Ne pas activer le profil `demo` : ses mots de passe sont publics.
 - Le profil n'est pas saisi : un opérateur qui dirige un atelier est « Responsable d'atelier », sinon « Opérateur ».
 - Changer un mot de passe ou supprimer un compte ferme immédiatement les sessions ouvertes.
 
+## Production
+
+| Action | Responsable d'atelier | Opérateur |
+|---|---|---|
+| Consulter le catalogue et les lots | oui | oui |
+| Gérer le catalogue, corriger un stock | oui | non |
+| Enregistrer un lot | lignes de son atelier, choisit les ouvriers | toutes les lignes, inscrit d'office comme ouvrier |
+| Corriger ou supprimer un lot, affecter les ouvriers | son atelier uniquement | non |
+
+- Enregistrer un lot ajoute sa quantité au stock du produit ; le corriger ou le supprimer ajuste le stock d'autant.
+- Le stock ne peut pas devenir négatif.
+- Un produit, une ligne ou un opérateur lié à un lot ne peut plus être supprimé.
+
 ## Compléments apportés au diagramme de classes
 
 - `LigneFabrication.libelle`, `LigneFabrication.etat` et `Machine.etat` : présents sur les maquettes, absents du diagramme.
+- `LotProduction.quantite` : indispensable à la mise à jour du stock.
 - Classe `Utilisateur` (login, mot de passe haché, administrateur ou non, opérateur lié) : nécessaire à US-01.
 - Un atelier, une ligne ou une équipe peut être créé vide (le diagramme indique `1..*`), puisqu'on saisit le parent avant ses éléments. Une équipe sans membre n'a donc pas encore de responsable.

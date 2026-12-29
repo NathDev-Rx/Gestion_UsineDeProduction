@@ -23,6 +23,16 @@ export interface Operateur {
   equipeDirigee: string | null; atelierDirige: string | null; login: string | null
 }
 
+export interface Produit { refProduit: string; designation: string; prixVenteUnitaire: number; qteStock: number }
+export interface Ouvrier { matricule: string; nom: string }
+export interface Lot {
+  idLot: string; dateProduction: string; quantite: number; numLigne: string; numAtelier: string
+  refProduit: string; designation: string; ouvriers: Ouvrier[]; modifiable: boolean
+}
+export interface PageLots { lots: Lot[]; page: number; pages: number; total: number }
+export interface ChoixLot { lignes: { numLigne: string; libelle: string }[]; ouvriers: Ouvrier[] }
+export interface SyntheseLots { lotsJour: number; lotsSemaine: number; quantiteSemaine: number }
+
 export class ErreurApi extends Error {
   constructor(message: string, readonly statut: number, readonly champs: Record<string, string> = {}) {
     super(message)

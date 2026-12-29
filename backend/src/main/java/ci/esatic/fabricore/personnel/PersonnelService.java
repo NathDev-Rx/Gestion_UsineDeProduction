@@ -8,6 +8,7 @@ import ci.esatic.fabricore.ateliers.AtelierRepository;
 import ci.esatic.fabricore.auth.Utilisateur;
 import ci.esatic.fabricore.auth.UtilisateurRepository;
 import ci.esatic.fabricore.personnel.PersonnelDto.*;
+import ci.esatic.fabricore.production.LotRepository;
 import jakarta.persistence.EntityManager;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -23,15 +24,18 @@ class PersonnelService {
     private final EquipeRepository equipes;
     private final OperateurRepository operateurs;
     private final AtelierRepository ateliers;
+    private final LotRepository lots;
     private final UtilisateurRepository utilisateurs;
     private final PasswordEncoder encodeur;
     private final EntityManager em;
 
     PersonnelService(EquipeRepository equipes, OperateurRepository operateurs, AtelierRepository ateliers,
-                     UtilisateurRepository utilisateurs, PasswordEncoder encodeur, EntityManager em) {
+                     LotRepository lots, UtilisateurRepository utilisateurs, PasswordEncoder encodeur,
+                     EntityManager em) {
         this.equipes = equipes;
         this.operateurs = operateurs;
         this.ateliers = ateliers;
+        this.lots = lots;
         this.utilisateurs = utilisateurs;
         this.encodeur = encodeur;
         this.em = em;
@@ -105,6 +109,10 @@ class PersonnelService {
             throw conflit(operateur.getNomComplet() + " dirige l'atelier " + a.getNumAtelier()
                     + " : désignez d'abord un autre responsable.");
         });
+        if (lots.existsByOuvriers(operateur)) {
+            throw conflit(operateur.getNomComplet() + " a participé à des lots : sa fiche doit être conservée."
+                    + " Supprimez son compte pour lui retirer l'accès.");
+        }
         utilisateurs.findByOperateur(operateur).ifPresent(utilisateurs::delete);
         utilisateurs.flush();
         operateurs.delete(operateur);
