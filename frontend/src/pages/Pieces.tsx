@@ -2,7 +2,7 @@ import { Banknote, Boxes, Pencil, Plus, TriangleAlert } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { api, type LienPiece, type NomenclaturePiece, type Piece, type Profil } from '../api'
 import { EnTete } from '../composants/Cadre'
-import { alerteStock, fcfa, Indicateur, Jauge, nb, nombre, normaliser, Puce } from '../composants/Commun'
+import { alerteStock, Chargement, fcfa, Indicateur, Jauge, nb, nombre, normaliser, Puce } from '../composants/Commun'
 import { Formulaire } from '../composants/Formulaire'
 
 type Saisie = { type: 'piece'; piece?: Piece } | { type: 'composant'; lien?: LienPiece }
@@ -55,7 +55,7 @@ export function PagePieces({ profil }: { profil: Profil }) {
         <div className="contenu">{erreur
           ? <p className="alerte" role="alert">{erreur}{' '}
               <button className="lien" onClick={() => setVersion(v => v + 1)}>Réessayer</button></p>
-          : <p className="vide">Chargement…</p>}</div>
+          : <Chargement />}</div>
       </>
     )
   }
@@ -131,7 +131,7 @@ export function PagePieces({ profil }: { profil: Profil }) {
                 </div>
                 <p className="regle"><strong>Règle RG07</strong>
                   Une pièce peut entrer, à un ou plusieurs exemplaires, dans la composition d'une autre.</p>
-                {!nomenclature ? <p className="vide">Chargement…</p>
+                {!nomenclature ? <Chargement />
                   : !nomenclature.composants.length ? <p className="vide">Cette pièce n'est pas composée d'autres pièces.</p>
                   : <div className="defilement"><table>
                       <thead><tr><th>Composant</th><th>Libellé</th><th className="nombre">Exemplaires</th><th className="nombre">Prix HT</th>

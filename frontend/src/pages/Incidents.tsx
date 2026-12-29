@@ -2,7 +2,7 @@ import { CircleAlert, Clock, Gauge, Pencil, Plus, Tag } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { api, type Incident, type LotChoix, type PageIncidents as Resultat, type Profil, type SyntheseIncidents, type TypeIncident } from '../api'
 import { EnTete } from '../composants/Cadre'
-import { dateFr, duree, Indicateur, nb, nombre, Pagination, Puce } from '../composants/Commun'
+import { Chargement, dateFr, duree, Indicateur, nb, nombre, Pagination, Puce } from '../composants/Commun'
 import { Formulaire, type Champ } from '../composants/Formulaire'
 import { STATUT_INCIDENT } from '../etats'
 
@@ -70,7 +70,7 @@ export function PageIncidents({ profil }: { profil: Profil }) {
         <div className="contenu">{erreur
           ? <p className="alerte" role="alert">{erreur}{' '}
               <button className="lien" onClick={() => setVersion(v => v + 1)}>Réessayer</button></p>
-          : <p className="vide">Chargement…</p>}</div>
+          : <Chargement />}</div>
       </>
     )
   }

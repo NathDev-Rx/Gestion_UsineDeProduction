@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api, type Atelier, type JourActivite, type Ligne, type Piece, type Profil, type TableauDeBord } from '../api'
 import { EnTete } from '../composants/Cadre'
-import { alerteStock, dateFr, duree, fcfa, Indicateur, Jauge, nb, nombre, Puce } from '../composants/Commun'
+import { alerteStock, Chargement, dateFr, duree, fcfa, Indicateur, Jauge, nb, nombre, Puce } from '../composants/Commun'
 import { ETAT_LIGNE, STATUT_INCIDENT, STATUT_MAINTENANCE } from '../etats'
 
 const ACTUALISATION = 60_000
@@ -66,7 +66,7 @@ export function PageTableauDeBord({ profil }: { profil: Profil }) {
     return (
       <>
         <EnTete fil="Supervision" titre={titre} />
-        <div className="contenu">{alerteErreur || <p className="vide">Chargement…</p>}</div>
+        <div className="contenu">{alerteErreur || <Chargement />}</div>
       </>
     )
   }

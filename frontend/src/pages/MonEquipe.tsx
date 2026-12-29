@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api, type MonEquipe, type Profil } from '../api'
 import { EnTete } from '../composants/Cadre'
-import { nb, Puce } from '../composants/Commun'
+import { Avatar, Chargement, nb, Puce } from '../composants/Commun'
 import { ETAT_LIGNE } from '../etats'
 
 /** Figure 2 : consultation seule. Les équipes se gèrent dans « Personnel & Équipes », les lignes dans « Ateliers & Machines ». */
@@ -17,7 +17,7 @@ export function PageMonEquipe({ profil }: { profil: Profil }) {
       <EnTete fil="Structure" titre="Mon équipe" />
       <div className="contenu">
         {erreur && <p className="alerte" role="alert">{erreur}</p>}
-        {!equipe && !erreur && <p className="vide">Chargement…</p>}
+        {!equipe && !erreur && <Chargement />}
         {equipe && (
           <div className="pile large">
             <section className="carte">
@@ -33,7 +33,7 @@ export function PageMonEquipe({ profil }: { profil: Profil }) {
                 <tbody>{equipe.membres.map(m => (
                   <tr key={m.matricule}>
                     <td><strong>{m.matricule}</strong></td>
-                    <td>{m.nom}{m.matricule === profil.matricule && <span className="discret"> (vous)</span>}</td>
+                    <td className="personne"><Avatar nom={m.nom} /> {m.nom}{m.matricule === profil.matricule && <span className="discret"> (vous)</span>}</td>
                     <td>{m === responsable ? <Puce etat={['Responsable', 'mauve']} /> : 'Membre'}</td>
                   </tr>))}</tbody>
               </table></div>

@@ -2,7 +2,7 @@ import { Factory, Layers, Pencil, Plus, Settings2 } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { api, type Atelier, type Ligne, type Machine, type Profil, type ResponsablePossible } from '../api'
 import { EnTete } from '../composants/Cadre'
-import { dateFr, Indicateur, nb, Puce } from '../composants/Commun'
+import { Chargement, dateFr, Indicateur, nb, Puce } from '../composants/Commun'
 import { Formulaire } from '../composants/Formulaire'
 import { ETAT_LIGNE, ETAT_MACHINE } from '../etats'
 
@@ -76,7 +76,7 @@ export function PageAteliers({ profil }: { profil: Profil }) {
         <div className="contenu">{erreur
           ? <p className="alerte" role="alert">{erreur}{' '}
               <button className="lien" onClick={() => setVersion(v => v + 1)}>Réessayer</button></p>
-          : <p className="vide">Chargement…</p>}</div>
+          : <Chargement />}</div>
       </>
     )
   }

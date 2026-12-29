@@ -1,8 +1,14 @@
+<img src="frontend/public/favicon.svg" alt="Logo FabriCore" width="84">
+
 # Gestion_UsineDeProduction
 Conçu avec la méthode agile
 
 **FabriCore** : application web de gestion intégrée d'une usine.
 Java 21 / Spring Boot · React / TypeScript · PostgreSQL 16
+
+![Page de connexion](docs/connexion.png)
+
+![Tableau de bord](docs/tableau-de-bord.png)
 
 ## Avancement
 
@@ -58,6 +64,7 @@ Ne pas activer le profil `demo` : ses mots de passe sont publics.
 - `backend/src/main/resources/db/migration/` : schéma versionné par Flyway, une migration par module
 - `frontend/src/modules.ts` : menu et droits d'accès par rôle
 - `frontend/src/pages/` : un écran par module
+- `frontend/src/styles.css` : toute la charte graphique (couleurs en tête de fichier)
 
 ## Droits du module Ateliers
 

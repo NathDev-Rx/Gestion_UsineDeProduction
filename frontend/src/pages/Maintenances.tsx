@@ -2,7 +2,7 @@ import { Boxes, CalendarClock, Clock, Pencil, Plus, Wrench } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { api, type ChoixMaintenance, type Maintenance, type PageMaintenances as Resultat, type Profil, type SyntheseMaintenances } from '../api'
 import { EnTete } from '../composants/Cadre'
-import { aujourdhui, dateFr, duree, Indicateur, nb, nombre, Pagination, Puce } from '../composants/Commun'
+import { aujourdhui, Chargement, dateFr, duree, Indicateur, nb, nombre, Pagination, Puce } from '../composants/Commun'
 import { Formulaire, type Champ } from '../composants/Formulaire'
 import { STATUT_MAINTENANCE } from '../etats'
 
@@ -74,7 +74,7 @@ export function PageMaintenances({ profil }: { profil: Profil }) {
         <div className="contenu">{erreur
           ? <p className="alerte" role="alert">{erreur}{' '}
               <button className="lien" onClick={() => setVersion(v => v + 1)}>Réessayer</button></p>
-          : <p className="vide">Chargement…</p>}</div>
+          : <Chargement />}</div>
       </>
     )
   }

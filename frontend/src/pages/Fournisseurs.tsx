@@ -2,7 +2,7 @@ import { Banknote, PackageX, Pencil, Plus, ShoppingCart, Truck } from 'lucide-re
 import { useEffect, useState } from 'react'
 import { api, type Achat, type Fournisseur, type PageAchats, type Profil, type SyntheseAchats } from '../api'
 import { EnTete } from '../composants/Cadre'
-import { aujourdhui, dateFr, fcfa, Indicateur, nb, nombre, normaliser, Pagination } from '../composants/Commun'
+import { aujourdhui, Chargement, dateFr, fcfa, Indicateur, nb, nombre, normaliser, Pagination } from '../composants/Commun'
 import { Formulaire } from '../composants/Formulaire'
 
 interface Reference { fournisseurs: Fournisseur[]; pieces: { refPiece: string; libelle: string }[]; synthese: SyntheseAchats }
@@ -63,7 +63,7 @@ export function PageFournisseurs({ profil }: { profil: Profil }) {
         <div className="contenu">{erreur
           ? <p className="alerte" role="alert">{erreur}{' '}
               <button className="lien" onClick={() => setVersion(v => v + 1)}>Réessayer</button></p>
-          : <p className="vide">Chargement…</p>}</div>
+          : <Chargement />}</div>
       </>
     )
   }

@@ -1,6 +1,7 @@
 import { Plus, X } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { ErreurApi } from '../api'
+import { notifier } from './Notification'
 
 export interface Champ {
   nom: string
@@ -85,11 +86,13 @@ export function Formulaire({ titre, regle, champs, valider, onValider, onSupprim
     return () => d.close()
   }, [])
 
-  async function executer(action: () => Promise<void>) {
+  async function executer(action: () => Promise<void>, succes: string) {
     setEnCours(true)
     setErreur(null)
     try {
       await action()
+      // Intégré à la page, le formulaire affiche déjà sa propre confirmation.
+      if (onFermer) notifier(succes)
     } catch (e) {
       setErreur(e instanceof ErreurApi ? e : new ErreurApi('Erreur inattendue.', 0))
       setConfirmation(false)
@@ -105,7 +108,7 @@ export function Formulaire({ titre, regle, champs, valider, onValider, onSupprim
       const brut = String(donnees.get(c.nom) ?? c.valeur ?? '')
       const v = c.type === 'password' ? brut : brut.trim()
       return [c.nom, c.code ? v.toUpperCase() : v]
-    }))))
+    }))), onSupprimer ? 'Modifications enregistrées' : 'Enregistrement effectué')
   }
 
   const formulaire = (
@@ -166,7 +169,7 @@ export function Formulaire({ titre, regle, champs, valider, onValider, onSupprim
         {erreur && <p className="alerte" role="alert">{erreur.message}</p>}
         <div className="actions">
           {onSupprimer && (confirmation
-            ? <button type="button" className="bouton danger" disabled={enCours} onClick={() => executer(onSupprimer)}>
+            ? <button type="button" className="bouton danger" disabled={enCours} onClick={() => executer(onSupprimer, 'Suppression effectuée')}>
                 Confirmer la suppression
               </button>
             : <button type="button" className="bouton lien-danger" disabled={enCours}

@@ -34,6 +34,22 @@ export function Puce({ etat: [texte, couleur] }: { etat: [string, string] }) {
   return <span className={`puce ${couleur}`}><i />{texte}</span>
 }
 
+const initiales = (nom: string) => nom.split(/\s+/).slice(0, 2).map(m => m[0]).join('').toUpperCase()
+
+/** Décoratif : le nom complet est toujours écrit à côté. */
+export const Avatar = ({ nom }: { nom: string }) => <span className="avatar" aria-hidden="true">{initiales(nom)}</span>
+
+/** Silhouette de la page pendant le chargement. */
+export function Chargement() {
+  return (
+    <div className="chargement" role="status">
+      <span className="lecteur">Chargement…</span>
+      <div className="indicateurs">{[0, 1, 2, 3].map(i => <i key={i} />)}</div>
+      <div className="colonnes"><i /><i /></div>
+    </div>
+  )
+}
+
 /** Niveau du stock d'une pièce par rapport à son seuil d'alerte. */
 export function Jauge({ piece }: { piece: { qteStock: number; seuilAlerte: number } }) {
   if (!piece.seuilAlerte) return null
@@ -44,7 +60,7 @@ export function Jauge({ piece }: { piece: { qteStock: number; seuilAlerte: numbe
 export function Indicateur({ titre, valeur, icone: Icone, children }: { titre: string; valeur: string; icone: LucideIcon; children: ReactNode }) {
   return (
     <div className="carte indicateur">
-      <p>{titre}<span><Icone size={16} /></span></p>
+      <p>{titre}<span><Icone size={18} strokeWidth={1.9} /></span></p>
       <strong>{valeur}</strong>
       <div className="discret">{children}</div>
     </div>

@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { api, type ChoixLot, type Lot, type PageLots, type Produit, type Profil, type SyntheseLots } from '../api'
 import { EnTete } from '../composants/Cadre'
-import { aujourdhui, dateFr, fcfa, Indicateur, nb, nombre, Pagination, Puce } from '../composants/Commun'
+import { aujourdhui, Chargement, dateFr, fcfa, Indicateur, nb, nombre, Pagination, Puce } from '../composants/Commun'
 import { Formulaire } from '../composants/Formulaire'
 
 type Saisie =
@@ -79,7 +79,7 @@ export function PageProduction({ profil }: { profil: Profil }) {
         <div className="contenu">{erreur
           ? <p className="alerte" role="alert">{erreur}{' '}
               <button className="lien" onClick={() => setVersion(v => v + 1)}>Réessayer</button></p>
-          : <p className="vide">Chargement…</p>}</div>
+          : <Chargement />}</div>
       </>
     )
   }

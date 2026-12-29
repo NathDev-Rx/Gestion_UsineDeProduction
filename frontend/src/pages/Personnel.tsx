@@ -2,7 +2,7 @@ import { KeyRound, Pencil, Plus, UserRound, Users } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { api, type Equipe, type Operateur } from '../api'
 import { EnTete } from '../composants/Cadre'
-import { dateFr, Indicateur, nb, normaliser, Puce } from '../composants/Commun'
+import { Chargement, dateFr, Indicateur, nb, normaliser, Puce } from '../composants/Commun'
 import { Formulaire } from '../composants/Formulaire'
 
 type Saisie =
@@ -42,7 +42,7 @@ export function PagePersonnel() {
         <div className="contenu">{erreur
           ? <p className="alerte" role="alert">{erreur}{' '}
               <button className="lien" onClick={() => setVersion(v => v + 1)}>Réessayer</button></p>
-          : <p className="vide">Chargement…</p>}</div>
+          : <Chargement />}</div>
       </>
     )
   }
