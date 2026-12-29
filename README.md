@@ -13,7 +13,7 @@ Java 21 / Spring Boot · React / TypeScript · PostgreSQL 16
 | Personnel, équipes & comptes | US-03 | ✅ |
 | Production & lots | US-05, US-06 | ✅ |
 | Incidents | US-07 | ✅ |
-| Maintenances | US-08 | à faire |
+| Maintenances | US-08 | ✅ |
 | Pièces & nomenclature | US-09 | ✅ |
 | Fournisseurs & achats | US-10 | à faire |
 | Tableau de bord | figure 18 | à faire |
@@ -106,6 +106,21 @@ Ne pas activer le profil `demo` : ses mots de passe sont publics.
 - Une pièce est en alerte quand son stock passe sous son seuil : « À réappro. », « Stock bas » (moins de 50 % du seuil), « Critique » (25 % ou moins), « Rupture » (0). Un seuil à 0 désactive l'alerte.
 - Une pièce peut en contenir d'autres sur plusieurs niveaux (RG07). Les boucles sont refusées.
 - Une pièce qui entre dans la composition d'une autre ne peut pas être supprimée.
+
+## Maintenances
+
+| Action | Responsable d'atelier | Opérateur |
+|---|---|---|
+| Consulter l'historique | oui | oui |
+| Enregistrer ou planifier | machines de son atelier, choisit les intervenants | toutes les machines, inscrit d'office comme intervenant |
+| Modifier, saisir les pièces | son atelier, ou s'il est intervenant | s'il est intervenant |
+| Supprimer | son atelier uniquement | non |
+
+- Les pièces saisies sortent aussitôt du stock, même pour une maintenance planifiée. Corriger ou supprimer la maintenance réajuste le stock.
+- Une quantité supérieure au stock est refusée.
+- « Planifiée », « En cours » et « Clôturée » se déduisent de la date, de l'heure et de la durée.
+- Une machine, une pièce ou un opérateur lié à une maintenance ne peut plus être supprimé.
+- L'état d'une machine ou d'une ligne reste géré à la main dans « Ateliers & Machines ».
 
 ## Compléments apportés au diagramme de classes
 

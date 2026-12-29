@@ -6,6 +6,7 @@ import { accueilDe, modulesDe } from './modules'
 import { PageAteliers } from './pages/Ateliers'
 import { PageConnexion } from './pages/Connexion'
 import { PageIncidents } from './pages/Incidents'
+import { PageMaintenances } from './pages/Maintenances'
 import { PagePersonnel } from './pages/Personnel'
 import { PagePieces } from './pages/Pieces'
 import { PageProduction } from './pages/Production'
@@ -17,6 +18,7 @@ const PAGES: Record<string, ComponentType<{ profil: Profil }>> = {
   '/personnel': PagePersonnel,
   '/production': PageProduction,
   '/incidents': PageIncidents,
+  '/maintenances': PageMaintenances,
   '/pieces': PagePieces,
 }
 

@@ -146,13 +146,7 @@ class ProductionService {
         if (matricules == null || matricules.isEmpty()) {
             throw invalide("Sélectionnez au moins un ouvrier (RG04).");
         }
-        Set<String> demandes = new HashSet<>(matricules);
-        Set<Operateur> trouves = new HashSet<>(operateurs.findAllById(demandes));
-        trouves.forEach(o -> demandes.remove(o.getMatricule()));
-        if (!demandes.isEmpty()) {
-            throw introuvable("Matricule introuvable : " + String.join(", ", demandes) + ".");
-        }
-        return trouves;
+        return operateurs.trouverTous(new HashSet<>(matricules));
     }
 
     private Produit produit(String ref) {

@@ -6,6 +6,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import java.time.LocalDate;
 
 /** Contrats JSON du module. Les identifiants sont immuables : ignorés dans une modification. */
 public final class AteliersDto {
@@ -20,7 +21,8 @@ public final class AteliersDto {
     public record LigneVue(String numLigne, String libelle, int nbOperateurs, LigneFabrication.Etat etat,
                            String numAtelier, long nbMachines) {}
 
-    public record MachineVue(String idMachine, String designation, Machine.Etat etat, String numLigne) {}
+    public record MachineVue(String idMachine, String designation, Machine.Etat etat, String numLigne,
+                             LocalDate derniereMaintenance) {}
 
     public record ResponsablePossible(String matricule, String nom) {}
 

@@ -2,7 +2,7 @@ import { CircleAlert, Clock, Gauge, Pencil, Plus, Tag } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { api, type Incident, type LotChoix, type PageIncidents as Resultat, type Profil, type StatutIncident, type SyntheseIncidents, type TypeIncident } from '../api'
 import { EnTete } from '../composants/Cadre'
-import { dateFr, Indicateur, nb, nombre, Pagination, Puce } from '../composants/Commun'
+import { dateFr, duree, Indicateur, nb, nombre, Pagination, Puce } from '../composants/Commun'
 import { Formulaire, type Champ } from '../composants/Formulaire'
 
 const STATUT: Record<StatutIncident, [string, string]> = {
@@ -11,10 +11,6 @@ const STATUT: Record<StatutIncident, [string, string]> = {
 const COULEURS = ['rouge', 'orange', 'bleu', 'mauve']
 /** Objectif d'arrêt moyen par incident affiché sur la maquette, en minutes. */
 const CIBLE = 45
-
-/** 580 → « 9h 40min » */
-const duree = (minutes: number) => minutes < 60 ? `${minutes} min`
-  : `${Math.floor(minutes / 60)}h${minutes % 60 ? ` ${String(minutes % 60).padStart(2, '0')}min` : ''}`
 
 type Saisie = { type: 'type'; typeIncident?: TypeIncident } | { type: 'incident'; incident: Incident }
 

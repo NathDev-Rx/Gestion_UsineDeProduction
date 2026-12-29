@@ -3,6 +3,7 @@ package ci.esatic.fabricore.pieces;
 import static ci.esatic.fabricore.commun.RegleMetierException.conflit;
 import static ci.esatic.fabricore.commun.RegleMetierException.introuvable;
 
+import ci.esatic.fabricore.maintenances.MaintenanceRepository;
 import ci.esatic.fabricore.pieces.PiecesDto.*;
 import jakarta.persistence.EntityManager;
 import java.util.List;
@@ -14,11 +15,14 @@ import org.springframework.transaction.annotation.Transactional;
 class PiecesService {
     private final PieceRepository pieces;
     private final NomenclatureRepository nomenclatures;
+    private final MaintenanceRepository maintenances;
     private final EntityManager em;
 
-    PiecesService(PieceRepository pieces, NomenclatureRepository nomenclatures, EntityManager em) {
+    PiecesService(PieceRepository pieces, NomenclatureRepository nomenclatures, MaintenanceRepository maintenances,
+                  EntityManager em) {
         this.pieces = pieces;
         this.nomenclatures = nomenclatures;
+        this.maintenances = maintenances;
         this.em = em;
     }
 
@@ -47,6 +51,9 @@ class PiecesService {
         if (!utilisations.isEmpty()) {
             throw conflit("La pièce " + ref + " entre dans la composition de "
                     + String.join(", ", utilisations.stream().map(Lien::refPiece).toList()) + " : retirez-la d'abord.");
+        }
+        if (maintenances.consomme(piece)) {
+            throw conflit("La pièce " + ref + " a été consommée en maintenance : elle doit être conservée.");
         }
         nomenclatures.deleteAll(nomenclatures.findByComposee(piece));
         pieces.delete(piece);

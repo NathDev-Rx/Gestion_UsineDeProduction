@@ -8,6 +8,7 @@ import ci.esatic.fabricore.ateliers.AtelierRepository;
 import ci.esatic.fabricore.auth.Utilisateur;
 import ci.esatic.fabricore.auth.UtilisateurRepository;
 import ci.esatic.fabricore.incidents.IncidentRepository;
+import ci.esatic.fabricore.maintenances.MaintenanceRepository;
 import ci.esatic.fabricore.personnel.PersonnelDto.*;
 import ci.esatic.fabricore.production.LotRepository;
 import jakarta.persistence.EntityManager;
@@ -27,18 +28,20 @@ class PersonnelService {
     private final AtelierRepository ateliers;
     private final LotRepository lots;
     private final IncidentRepository incidents;
+    private final MaintenanceRepository maintenances;
     private final UtilisateurRepository utilisateurs;
     private final PasswordEncoder encodeur;
     private final EntityManager em;
 
     PersonnelService(EquipeRepository equipes, OperateurRepository operateurs, AtelierRepository ateliers,
-                     LotRepository lots, IncidentRepository incidents, UtilisateurRepository utilisateurs, PasswordEncoder encodeur,
-                     EntityManager em) {
+                     LotRepository lots, IncidentRepository incidents, MaintenanceRepository maintenances,
+                     UtilisateurRepository utilisateurs, PasswordEncoder encodeur, EntityManager em) {
         this.equipes = equipes;
         this.operateurs = operateurs;
         this.ateliers = ateliers;
         this.lots = lots;
         this.incidents = incidents;
+        this.maintenances = maintenances;
         this.utilisateurs = utilisateurs;
         this.encodeur = encodeur;
         this.em = em;
@@ -112,8 +115,10 @@ class PersonnelService {
             throw conflit(operateur.getNomComplet() + " dirige l'atelier " + a.getNumAtelier()
                     + " : désignez d'abord un autre responsable.");
         });
-        if (lots.existsByOuvriers(operateur) || incidents.existsByDeclarant(operateur)) {
-            throw conflit(operateur.getNomComplet() + " a participé à des lots ou déclaré des incidents : sa fiche doit être conservée."
+        if (lots.existsByOuvriers(operateur) || incidents.existsByDeclarant(operateur)
+                || maintenances.existsByIntervenants(operateur)) {
+            throw conflit(operateur.getNomComplet()
+                    + " figure dans l'historique des lots, incidents ou maintenances : sa fiche doit être conservée."
                     + " Supprimez son compte pour lui retirer l'accès.");
         }
         utilisateurs.findByOperateur(operateur).ifPresent(utilisateurs::delete);

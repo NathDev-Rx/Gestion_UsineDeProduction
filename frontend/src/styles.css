@@ -154,6 +154,11 @@ td.fin { text-align: right; padding-block: .3rem; }
 .fiche dt { color: var(--gris); font-size: .86rem; }
 .fiche dd { font-size: 1.15rem; font-weight: 650; }
 
+.insecable { white-space: nowrap; }
+.quantites { display: grid; gap: .5rem; justify-items: start; }
+.quantites > div { display: grid; grid-template-columns: minmax(0, 1fr) 76px auto; gap: .4rem; align-items: center; width: 100%; }
+.quantites .lien { display: inline-flex; align-items: center; gap: .35rem; font-weight: 600; font-size: .9rem; }
+
 /* Connexion */
 .connexion { display: grid; grid-template-columns: 43fr 57fr; min-height: 100vh; }
 .vitrine { display: flex; flex-direction: column; justify-content: space-between; gap: 2rem; padding: 3rem; color: #c8d3df;

@@ -2,7 +2,7 @@ import { Factory, Layers, Pencil, Plus, Settings2 } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { api, type Atelier, type EtatLigne, type EtatMachine, type Ligne, type Machine, type Profil, type ResponsablePossible } from '../api'
 import { EnTete } from '../composants/Cadre'
-import { Indicateur, nb, Puce } from '../composants/Commun'
+import { dateFr, Indicateur, nb, Puce } from '../composants/Commun'
 import { Formulaire } from '../composants/Formulaire'
 
 const ETAT_LIGNE: Record<EtatLigne, [string, string]> = {
@@ -165,12 +165,13 @@ export function PageAteliers({ profil }: { profil: Profil }) {
                   {ligne.nbMachines === 0
                     ? <p className="vide">Aucune machine rattachée à cette ligne.</p>
                     : <div className="defilement"><table>
-                        <thead><tr><th>ID machine</th><th>Désignation</th><th>Ligne unique</th><th>État</th>
+                        <thead><tr><th>ID machine</th><th>Désignation</th><th>Ligne unique</th><th>Dernière maint.</th><th>État</th>
                           {dirige && <th><span className="lecteur">Actions</span></th>}</tr></thead>
                         <tbody>{machinesLigne.map(m => (
                           <tr key={m.idMachine}>
                             <td><strong>{m.idMachine}</strong></td><td>{m.designation}</td>
-                            <td className="bleu">{m.numLigne}</td><td><Puce etat={ETAT_MACHINE[m.etat]} /></td>
+                            <td className="bleu">{m.numLigne}</td>
+                            <td>{m.derniereMaintenance ? dateFr(m.derniereMaintenance) : '—'}</td><td><Puce etat={ETAT_MACHINE[m.etat]} /></td>
                             {dirige && <td className="fin"><button className="icone" title="Modifier"
                               aria-label={`Modifier ${m.idMachine}`}
                               onClick={() => setSaisie({ type: 'machine', machine: m })}><Pencil size={15} /></button></td>}

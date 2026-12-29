@@ -12,7 +12,7 @@ export interface Atelier {
 export interface Ligne {
   numLigne: string; libelle: string; nbOperateurs: number; etat: EtatLigne; numAtelier: string; nbMachines: number
 }
-export interface Machine { idMachine: string; designation: string; etat: EtatMachine; numLigne: string }
+export interface Machine { idMachine: string; designation: string; etat: EtatMachine; numLigne: string; derniereMaintenance: string | null }
 export interface ResponsablePossible { matricule: string; nom: string }
 
 export interface Equipe {
@@ -49,6 +49,21 @@ export interface Piece {
 }
 export interface LienPiece { refPiece: string; libelle: string; prixUnitaireHT: number; quantite: number }
 export interface NomenclaturePiece { composants: LienPiece[]; utilisations: LienPiece[] }
+
+export type StatutMaintenance = 'PLANIFIEE' | 'EN_COURS' | 'CLOTUREE'
+export interface Maintenance {
+  idMaintenance: string; dateDebut: string; heureDebut: string; duree: number; statut: StatutMaintenance
+  idMachine: string; designation: string; numLigne: string; intervenants: Ouvrier[]
+  pieces: { refPiece: string; libelle: string; quantite: number }[]; modifiable: boolean; supprimable: boolean
+}
+export interface PageMaintenances { maintenances: Maintenance[]; page: number; pages: number; total: number }
+export interface ChoixMaintenance {
+  machines: { idMachine: string; designation: string; numLigne: string; autorisee: boolean }[]
+  operateurs: Ouvrier[]; pieces: { refPiece: string; libelle: string; qteStock: number }[]
+}
+export interface SyntheseMaintenances {
+  interventions: number; minutes: number; enCours: number; planifiees: number; piecesConsommees: number
+}
 
 export class ErreurApi extends Error {
   constructor(message: string, readonly statut: number, readonly champs: Record<string, string> = {}) {

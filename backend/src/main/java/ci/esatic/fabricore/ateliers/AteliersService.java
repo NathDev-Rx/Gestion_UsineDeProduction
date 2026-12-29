@@ -5,10 +5,12 @@ import static ci.esatic.fabricore.commun.RegleMetierException.introuvable;
 
 import ci.esatic.fabricore.ateliers.AteliersDto.*;
 import ci.esatic.fabricore.auth.AuthService;
+import ci.esatic.fabricore.maintenances.MaintenanceRepository;
 import ci.esatic.fabricore.personnel.Operateur;
 import ci.esatic.fabricore.personnel.OperateurRepository;
 import ci.esatic.fabricore.production.LotRepository;
 import jakarta.persistence.EntityManager;
+import java.time.LocalDate;
 import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,16 +27,19 @@ class AteliersService {
     private final MachineRepository machines;
     private final OperateurRepository operateurs;
     private final LotRepository lots;
+    private final MaintenanceRepository maintenances;
     private final AuthService auth;
     private final EntityManager em;
 
     AteliersService(AtelierRepository ateliers, LigneRepository lignes, MachineRepository machines,
-                    OperateurRepository operateurs, LotRepository lots, AuthService auth, EntityManager em) {
+                    OperateurRepository operateurs, LotRepository lots, MaintenanceRepository maintenances,
+                    AuthService auth, EntityManager em) {
         this.ateliers = ateliers;
         this.lignes = lignes;
         this.machines = machines;
         this.operateurs = operateurs;
         this.lots = lots;
+        this.maintenances = maintenances;
         this.auth = auth;
         this.em = em;
     }
@@ -125,9 +130,7 @@ class AteliersService {
 
     @Transactional(readOnly = true)
     List<MachineVue> listerMachines(String numLigne) {
-        return machines.findByLigneOrderByIdMachine(ligne(numLigne)).stream()
-                .map(m -> new MachineVue(m.getIdMachine(), m.getDesignation(), m.getEtat(), numLigne))
-                .toList();
+        return machines.lister(ligne(numLigne), LocalDate.now());
     }
 
     void creerMachine(String login, String numLigne, MachineCreation d) {
@@ -145,7 +148,11 @@ class AteliersService {
     }
 
     void supprimerMachine(String login, String idMachine) {
-        machines.delete(machineDirigee(login, idMachine));
+        Machine machine = machineDirigee(login, idMachine);
+        if (maintenances.existsByMachine(machine)) {
+            throw conflit("La machine " + idMachine + " a un historique de maintenances : elle doit être conservée.");
+        }
+        machines.delete(machine);
     }
 
     // --- Accès

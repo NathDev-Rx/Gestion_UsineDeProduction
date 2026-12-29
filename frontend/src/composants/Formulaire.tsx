@@ -1,3 +1,4 @@
+import { Plus, X } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { ErreurApi } from '../api'
 
@@ -5,11 +6,13 @@ export interface Champ {
   nom: string
   libelle: string
   valeur?: string | number
-  type?: 'textarea' | 'text' | 'number' | 'date' | 'password'
+  type?: 'textarea' | 'text' | 'number' | 'date' | 'time' | 'password'
   /** Présent : liste déroulante. */
   options?: { valeur: string; texte: string }[]
   /** Avec `options` : cases à cocher ; la valeur est la liste des choix séparés par des virgules. */
   multiple?: boolean
+  /** Avec `options` : lignes choix + quantité ; la valeur s'écrit « P-014:2,P-052:1 ». */
+  quantites?: { ajouter: string; element: string }
   /** Identifiant : majuscules, non modifiable après création. */
   code?: boolean
   fige?: boolean
@@ -33,6 +36,38 @@ interface Props {
   onSupprimer?(): Promise<void>
   /** Absent : le formulaire est intégré à la page au lieu de s'ouvrir dans une fenêtre. */
   onFermer?(): void
+}
+
+/** Une ligne par élément choisi, chacun avec sa quantité. Un champ caché porte la valeur du formulaire. */
+function Quantites({ champ }: { champ: Champ }) {
+  const { ajouter, element } = champ.quantites!
+  const [lignes, setLignes] = useState(() => String(champ.valeur ?? '').split(',').filter(Boolean).map((l, cle) => {
+    const [choix, quantite] = l.split(':')
+    return { cle, choix, quantite }
+  }))
+  const changer = (cle: number, modif: { choix?: string; quantite?: string }) =>
+    setLignes(ls => ls.map(l => l.cle === cle ? { ...l, ...modif } : l))
+  return (
+    <div className="quantites">
+      <input type="hidden" name={champ.nom} value={lignes.map(l => `${l.choix}:${l.quantite}`).join(',')} />
+      {lignes.map((l, i) => (
+        <div key={l.cle}>
+          <select aria-label={`${element} ${i + 1}`} required value={l.choix} onChange={e => changer(l.cle, { choix: e.target.value })}>
+            <option value="" disabled>Choisir…</option>
+            {champ.options!.filter(o => o.valeur === l.choix || !lignes.some(x => x.choix === o.valeur))
+              .map(o => <option key={o.valeur} value={o.valeur}>{o.texte}</option>)}
+          </select>
+          <input aria-label={`Quantité ${i + 1}`} type="number" required min={1} max={champ.a} value={l.quantite}
+            onChange={e => changer(l.cle, { quantite: e.target.value })} />
+          <button type="button" className="icone" title="Retirer" aria-label={`Retirer ${element.toLowerCase()} ${i + 1}`}
+            onClick={() => setLignes(ls => ls.filter(x => x.cle !== l.cle))}><X size={16} /></button>
+        </div>
+      ))}
+      {lignes.length < champ.options!.length && <button type="button" className="lien"
+        onClick={() => setLignes(ls => [...ls, { cle: Math.max(-1, ...ls.map(l => l.cle)) + 1, choix: '', quantite: '1' }])}>
+        <Plus size={14} /> {ajouter}</button>}
+    </div>
+  )
 }
 
 /** Fenêtre de saisie commune à tous les modules : erreurs par champ, suppression confirmée. */
@@ -84,6 +119,16 @@ export function Formulaire({ titre, regle, champs, valider, onValider, onSupprim
             autoFocus: !!onFermer && i === champs.findIndex(x => !x.fige),
             'aria-invalid': message ? true : undefined,
             'aria-describedby': message || c.aide ? `${id}-${c.nom}-aide` : undefined,
+          }
+          if (c.quantites) {
+            return (
+              <fieldset className="champ" key={c.nom} aria-describedby={communs['aria-describedby']}>
+                <legend>{c.libelle}</legend>
+                <Quantites champ={c} />
+                {(message || c.aide) &&
+                  <small id={`${id}-${c.nom}-aide`} className={message ? 'erreur' : undefined}>{message ?? c.aide}</small>}
+              </fieldset>
+            )
           }
           if (c.multiple) {
             const coches = String(c.valeur ?? '').split(',')

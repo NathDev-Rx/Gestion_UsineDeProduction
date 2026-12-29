@@ -22,6 +22,13 @@ export function alerteStock({ qteStock, seuilAlerte }: { qteStock: number; seuil
 /** « 2026-01-05 » → « 05/01/2026 », sans passer par Date (décalage de fuseau). */
 export const dateFr = (iso: string) => iso.split('-').reverse().join('/')
 
+/** Date locale du poste au format des champs date (toISOString donnerait la date UTC). */
+export const aujourdhui = () => new Date().toLocaleDateString('sv-SE')
+
+/** 580 → « 9h 40min » */
+export const duree = (minutes: number) => minutes < 60 ? `${minutes} min`
+  : `${Math.floor(minutes / 60)}h${minutes % 60 ? ` ${String(minutes % 60).padStart(2, '0')}min` : ''}`
+
 /** etat : [texte, classe de couleur] */
 export function Puce({ etat: [texte, couleur] }: { etat: [string, string] }) {
   return <span className={`puce ${couleur}`}><i />{texte}</span>

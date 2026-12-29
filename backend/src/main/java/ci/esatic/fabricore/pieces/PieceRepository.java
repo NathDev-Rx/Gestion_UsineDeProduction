@@ -20,4 +20,8 @@ public interface PieceRepository extends JpaRepository<Piece, String> {
             update piece set qte_stock = qte_stock + :variation
             where ref_piece = :ref and qte_stock + :variation >= 0""")
     int varierStock(String ref, int variation);
+
+    /** Stock réel en base, l'entité déjà chargée pouvant être en retard. */
+    @Query("select p.qteStock from Piece p where p.refPiece = :ref")
+    int stock(String ref);
 }
