@@ -16,4 +16,17 @@ interface EquipeRepository extends JpaRepository<Equipe, String> {
             from Equipe e left join e.responsable r
             order by e.numEquipe""")
     List<EquipeVue> lister();
+
+    @Query("""
+            select new ci.esatic.fabricore.personnel.MonEquipeController$Membre(o.matricule, concat(o.nom, ' ', o.prenom))
+            from Operateur o where o.equipe = :equipe
+            order by o.nom, o.prenom, o.matricule""")
+    List<MonEquipeController.Membre> membres(Equipe equipe);
+
+    @Query("""
+            select new ci.esatic.fabricore.personnel.MonEquipeController$LigneConsultee(
+                l.numLigne, l.libelle, l.nbOperateurs, l.etat, a.numAtelier, a.libelle)
+            from LigneFabrication l join l.atelier a
+            order by a.numAtelier, l.numLigne""")
+    List<MonEquipeController.LigneConsultee> lignes();
 }

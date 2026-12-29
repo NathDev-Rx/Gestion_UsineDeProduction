@@ -17,6 +17,7 @@ Java 21 / Spring Boot · React / TypeScript · PostgreSQL 16
 | Pièces & nomenclature | US-09 | ✅ |
 | Fournisseurs & achats | US-10 | ✅ |
 | Tableau de bord | figure 18 | ✅ |
+| Mon équipe | figure 2 | ✅ |
 
 ## Démarrer
 
@@ -143,6 +144,11 @@ Ne pas activer le profil `demo` : ses mots de passe sont publics.
 - « vs moyenne 7 jours » compare la journée en cours à la moyenne des 7 jours précédents.
 - Disponibilité : part des machines à l'état « En service ».
 - Lots et temps d'arrêt ont chacun leur graphique, car ils n'ont pas la même unité.
+
+## Mon équipe (figure 2)
+
+- Consultation seule, pour l'opérateur et le responsable d'atelier : son équipe, son responsable et ses membres.
+- Le responsable d'équipe et le responsable d'atelier y voient aussi toutes les lignes de fabrication de l'usine.
 
 ## Compléments apportés au diagramme de classes
 
