@@ -1,4 +1,4 @@
-import { Boxes, Factory, Layers, LayoutDashboard, TriangleAlert, Truck, Users, Wrench, type LucideIcon } from 'lucide-react'
+import { Boxes, Factory, Layers, LayoutDashboard, TriangleAlert, Truck, UserRound, Users, Wrench, type LucideIcon } from 'lucide-react'
 import type { Role } from './api'
 
 const A: Role = 'ADMIN', R: Role = 'RESPONSABLE_ATELIER', O: Role = 'OPERATEUR'
@@ -15,6 +15,8 @@ export const MODULES: Module[] = [
   { chemin: '/maintenances', nom: 'Maintenances', groupe: 'Opérations', icone: Wrench, roles: [R, O] },
   { chemin: '/pieces', nom: 'Pièces & Stocks', groupe: 'Logistique', icone: Boxes, roles: [R, O] },
   { chemin: '/fournisseurs', nom: 'Fournisseurs & Achats', groupe: 'Logistique', icone: Truck, roles: [A, R] },
+  // En dernier : le premier module de la liste est la page d'accueil du rôle.
+  { chemin: '/mon-equipe', nom: 'Mon équipe', groupe: 'Structure & RH', icone: UserRound, roles: [R, O] },
 ]
 
 export const modulesDe = (role: Role) => MODULES.filter(m => m.roles.includes(role))

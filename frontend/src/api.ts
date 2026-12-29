@@ -76,6 +76,12 @@ export interface Achat {
 export interface PageAchats { achats: Achat[]; page: number; pages: number; total: number }
 export interface SyntheseAchats { achats: number; unites: number; depenses: number }
 
+export interface MonEquipe {
+  numEquipe: string; libelle: string; matriculeResponsable: string | null; membres: { matricule: string; nom: string }[]
+  /** null pour un opérateur qui ne dirige ni atelier ni équipe. */
+  lignes: { numLigne: string; libelle: string; nbOperateurs: number; etat: EtatLigne; numAtelier: string; atelier: string }[] | null
+}
+
 export interface JourActivite { jour: string; lots: number; unites: number; incidents: number; minutesArret: number }
 export interface TableauDeBord {
   jours: JourActivite[]; machines: { enService: number; total: number }

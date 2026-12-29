@@ -8,6 +8,7 @@ import { PageConnexion } from './pages/Connexion'
 import { PageFournisseurs } from './pages/Fournisseurs'
 import { PageIncidents } from './pages/Incidents'
 import { PageMaintenances } from './pages/Maintenances'
+import { PageMonEquipe } from './pages/MonEquipe'
 import { PagePersonnel } from './pages/Personnel'
 import { PagePieces } from './pages/Pieces'
 import { PageProduction } from './pages/Production'
@@ -23,6 +24,7 @@ const PAGES: Record<string, ComponentType<{ profil: Profil }>> = {
   '/maintenances': PageMaintenances,
   '/pieces': PagePieces,
   '/fournisseurs': PageFournisseurs,
+  '/mon-equipe': PageMonEquipe,
 }
 
 export function App() {
