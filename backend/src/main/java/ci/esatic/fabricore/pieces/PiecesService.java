@@ -3,6 +3,8 @@ package ci.esatic.fabricore.pieces;
 import static ci.esatic.fabricore.commun.RegleMetierException.conflit;
 import static ci.esatic.fabricore.commun.RegleMetierException.introuvable;
 
+import ci.esatic.fabricore.fournisseurs.AchatRepository;
+import ci.esatic.fabricore.fournisseurs.FournisseurRepository;
 import ci.esatic.fabricore.maintenances.MaintenanceRepository;
 import ci.esatic.fabricore.pieces.PiecesDto.*;
 import jakarta.persistence.EntityManager;
@@ -16,13 +18,17 @@ class PiecesService {
     private final PieceRepository pieces;
     private final NomenclatureRepository nomenclatures;
     private final MaintenanceRepository maintenances;
+    private final AchatRepository achats;
+    private final FournisseurRepository fournisseurs;
     private final EntityManager em;
 
     PiecesService(PieceRepository pieces, NomenclatureRepository nomenclatures, MaintenanceRepository maintenances,
-                  EntityManager em) {
+                  AchatRepository achats, FournisseurRepository fournisseurs, EntityManager em) {
         this.pieces = pieces;
         this.nomenclatures = nomenclatures;
         this.maintenances = maintenances;
+        this.achats = achats;
+        this.fournisseurs = fournisseurs;
         this.em = em;
     }
 
@@ -55,6 +61,10 @@ class PiecesService {
         if (maintenances.consomme(piece)) {
             throw conflit("La pièce " + ref + " a été consommée en maintenance : elle doit être conservée.");
         }
+        if (achats.existsByPiece(piece)) {
+            throw conflit("La pièce " + ref + " a un historique d'achats : elle doit être conservée.");
+        }
+        fournisseurs.findByPieces(piece).forEach(f -> f.getPieces().remove(piece));
         nomenclatures.deleteAll(nomenclatures.findByComposee(piece));
         pieces.delete(piece);
     }

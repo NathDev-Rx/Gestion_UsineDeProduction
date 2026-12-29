@@ -14,7 +14,7 @@ export const MODULES: Module[] = [
   { chemin: '/incidents', nom: 'Incidents', groupe: 'Opérations', icone: TriangleAlert, roles: [R, O], prevu: null },
   { chemin: '/maintenances', nom: 'Maintenances', groupe: 'Opérations', icone: Wrench, roles: [R, O], prevu: null },
   { chemin: '/pieces', nom: 'Pièces & Stocks', groupe: 'Logistique', icone: Boxes, roles: [R, O], prevu: null },
-  { chemin: '/fournisseurs', nom: 'Fournisseurs & Achats', groupe: 'Logistique', icone: Truck, roles: [A, R], prevu: 'Sprint 3 (US-10)' },
+  { chemin: '/fournisseurs', nom: 'Fournisseurs & Achats', groupe: 'Logistique', icone: Truck, roles: [A, R], prevu: null },
 ]
 
 export const modulesDe = (role: Role) => MODULES.filter(m => m.roles.includes(role))

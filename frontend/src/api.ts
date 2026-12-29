@@ -65,6 +65,17 @@ export interface SyntheseMaintenances {
   interventions: number; minutes: number; enCours: number; planifiees: number; piecesConsommees: number
 }
 
+export interface PieceFournie { refPiece: string; libelle: string; dernierPrix: number | null; dernierAchat: string | null }
+export interface Fournisseur {
+  codeFournisseur: string; raisonSociale: string; adresse: string; telephone: string; pieces: PieceFournie[]
+}
+export interface Achat {
+  idAchat: number; dateAchat: string; prixAchat: number; quantite: number
+  codeFournisseur: string; raisonSociale: string; refPiece: string; libelle: string
+}
+export interface PageAchats { achats: Achat[]; page: number; pages: number; total: number }
+export interface SyntheseAchats { achats: number; unites: number; depenses: number }
+
 export class ErreurApi extends Error {
   constructor(message: string, readonly statut: number, readonly champs: Record<string, string> = {}) {
     super(message)

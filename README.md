@@ -15,7 +15,7 @@ Java 21 / Spring Boot · React / TypeScript · PostgreSQL 16
 | Incidents | US-07 | ✅ |
 | Maintenances | US-08 | ✅ |
 | Pièces & nomenclature | US-09 | ✅ |
-| Fournisseurs & achats | US-10 | à faire |
+| Fournisseurs & achats | US-10 | ✅ |
 | Tableau de bord | figure 18 | à faire |
 
 ## Démarrer
@@ -122,11 +122,27 @@ Ne pas activer le profil `demo` : ses mots de passe sont publics.
 - Une machine, une pièce ou un opérateur lié à une maintenance ne peut plus être supprimé.
 - L'état d'une machine ou d'une ligne reste géré à la main dans « Ateliers & Machines ».
 
+## Fournisseurs et achats (figure 7)
+
+| Action | Administrateur | Responsable d'atelier |
+|---|---|---|
+| Consulter fournisseurs et historique des achats | oui | oui |
+| Créer, modifier, supprimer un fournisseur | oui | non |
+| Associer des pièces à un fournisseur | oui | oui |
+| Enregistrer, corriger, supprimer un achat | non | oui |
+
+- Une pièce s'achète seulement chez un fournisseur auquel elle est associée.
+- Un achat ajoute sa quantité au stock de la pièce ; le corriger ou le supprimer ajuste le stock, qui ne peut pas devenir négatif.
+- Le prix d'achat est unitaire et hors taxes. Il ne modifie pas le prix unitaire de la fiche pièce.
+- Un fournisseur, une pièce ou une association lié à un achat ne peut plus être supprimé.
+
 ## Compléments apportés au diagramme de classes
 
 - `LigneFabrication.libelle`, `LigneFabrication.etat` et `Machine.etat` : présents sur les maquettes, absents du diagramme.
 - `LotProduction.quantite` : indispensable à la mise à jour du stock.
 - `Incident` : statut, observations, date de déclaration et déclarant, présents sur la maquette.
 - `Piece.seuilAlerte` : nécessaire aux alertes de stock de la maquette 02.
+- `Achat.quantite` : nécessaire pour que l'achat alimente le stock.
+- Association directe entre `Fournisseur` et `Piece` : le scénario 3.4.6 associe les pièces avant tout achat.
 - Classe `Utilisateur` (login, mot de passe haché, administrateur ou non, opérateur lié) : nécessaire à US-01.
 - Un atelier, une ligne ou une équipe peut être créé vide (le diagramme indique `1..*`), puisqu'on saisit le parent avant ses éléments. Une équipe sans membre n'a donc pas encore de responsable.
