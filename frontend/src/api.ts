@@ -76,6 +76,12 @@ export interface Achat {
 export interface PageAchats { achats: Achat[]; page: number; pages: number; total: number }
 export interface SyntheseAchats { achats: number; unites: number; depenses: number }
 
+export interface JourActivite { jour: string; lots: number; unites: number; incidents: number; minutesArret: number }
+export interface TableauDeBord {
+  jours: JourActivite[]; machines: { enService: number; total: number }
+  journal: { reference: string; date: string; cible: string; detail: string; duree: number; statut: StatutIncident | StatutMaintenance }[]
+}
+
 export class ErreurApi extends Error {
   constructor(message: string, readonly statut: number, readonly champs: Record<string, string> = {}) {
     super(message)

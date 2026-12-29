@@ -1,13 +1,10 @@
 import { Boxes, CalendarClock, Clock, Pencil, Plus, Wrench } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { api, type ChoixMaintenance, type Maintenance, type PageMaintenances as Resultat, type Profil, type StatutMaintenance, type SyntheseMaintenances } from '../api'
+import { api, type ChoixMaintenance, type Maintenance, type PageMaintenances as Resultat, type Profil, type SyntheseMaintenances } from '../api'
 import { EnTete } from '../composants/Cadre'
 import { aujourdhui, dateFr, duree, Indicateur, nb, nombre, Pagination, Puce } from '../composants/Commun'
 import { Formulaire, type Champ } from '../composants/Formulaire'
-
-const STATUT: Record<StatutMaintenance, [string, string]> = {
-  PLANIFIEE: ['Planifiée', 'bleu'], EN_COURS: ['En cours', 'mauve'], CLOTUREE: ['Clôturée', 'vert'],
-}
+import { STATUT_MAINTENANCE } from '../etats'
 
 /** Valeurs du formulaire → corps attendu par l'API. */
 const corps = ({ matricules, pieces, ...v }: Record<string, string>) => ({
@@ -149,7 +146,7 @@ export function PageMaintenances({ profil }: { profil: Profil }) {
                         ? m.pieces.map(p => <div key={p.refPiece} className="insecable" title={p.libelle}>{nombre(p.quantite)} × {p.refPiece}</div>)
                         : <span className="discret">Aucune</span>}</td>
                       <td className="nombre">{duree(m.duree)}</td>
-                      <td><Puce etat={STATUT[m.statut]} /></td>
+                      <td><Puce etat={STATUT_MAINTENANCE[m.statut]} /></td>
                       <td className="fin">{m.modifiable && <button className="icone" title="Modifier"
                         aria-label={`Modifier ${m.idMaintenance}`} onClick={() => setSaisie(m)}><Pencil size={15} /></button>}</td>
                     </tr>))}</tbody>

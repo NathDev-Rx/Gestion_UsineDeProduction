@@ -3,27 +3,23 @@ import type { Role } from './api'
 
 const A: Role = 'ADMIN', R: Role = 'RESPONSABLE_ATELIER', O: Role = 'OPERATEUR'
 
-interface Module { chemin: string; nom: string; groupe: string; icone: LucideIcon; roles: Role[]; prevu: string | null }
+interface Module { chemin: string; nom: string; groupe: string; icone: LucideIcon; roles: Role[] }
 
-/** Droits d'accès : tableau des acteurs, §3.2 du rapport (Pièces en lecture pour l'opérateur : figure 6). `prevu` disparaît quand le module est livré. */
+/** Droits d'accès : tableau des acteurs, §3.2 du rapport (Pièces en lecture pour l'opérateur : figure 6). */
 export const MODULES: Module[] = [
-  { chemin: '/tableau-de-bord', nom: 'Tableau de bord', groupe: 'Pilotage', icone: LayoutDashboard, roles: [R], prevu: 'après les modules opérationnels' },
-  { chemin: '/ateliers', nom: 'Ateliers & Machines', groupe: 'Structure & RH', icone: Factory, roles: [A, R], prevu: null },
-  { chemin: '/personnel', nom: 'Personnel & Équipes', groupe: 'Structure & RH', icone: Users, roles: [A], prevu: null },
-  { chemin: '/production', nom: 'Production & Lots', groupe: 'Opérations', icone: Layers, roles: [R, O], prevu: null },
-  { chemin: '/incidents', nom: 'Incidents', groupe: 'Opérations', icone: TriangleAlert, roles: [R, O], prevu: null },
-  { chemin: '/maintenances', nom: 'Maintenances', groupe: 'Opérations', icone: Wrench, roles: [R, O], prevu: null },
-  { chemin: '/pieces', nom: 'Pièces & Stocks', groupe: 'Logistique', icone: Boxes, roles: [R, O], prevu: null },
-  { chemin: '/fournisseurs', nom: 'Fournisseurs & Achats', groupe: 'Logistique', icone: Truck, roles: [A, R], prevu: null },
+  { chemin: '/tableau-de-bord', nom: 'Tableau de bord', groupe: 'Pilotage', icone: LayoutDashboard, roles: [R] },
+  { chemin: '/ateliers', nom: 'Ateliers & Machines', groupe: 'Structure & RH', icone: Factory, roles: [A, R] },
+  { chemin: '/personnel', nom: 'Personnel & Équipes', groupe: 'Structure & RH', icone: Users, roles: [A] },
+  { chemin: '/production', nom: 'Production & Lots', groupe: 'Opérations', icone: Layers, roles: [R, O] },
+  { chemin: '/incidents', nom: 'Incidents', groupe: 'Opérations', icone: TriangleAlert, roles: [R, O] },
+  { chemin: '/maintenances', nom: 'Maintenances', groupe: 'Opérations', icone: Wrench, roles: [R, O] },
+  { chemin: '/pieces', nom: 'Pièces & Stocks', groupe: 'Logistique', icone: Boxes, roles: [R, O] },
+  { chemin: '/fournisseurs', nom: 'Fournisseurs & Achats', groupe: 'Logistique', icone: Truck, roles: [A, R] },
 ]
 
 export const modulesDe = (role: Role) => MODULES.filter(m => m.roles.includes(role))
 
-/** Premier module livré du rôle, à défaut le premier autorisé. */
-export const accueilDe = (role: Role) => {
-  const modules = modulesDe(role)
-  return (modules.find(m => !m.prevu) ?? modules[0]).chemin
-}
+export const accueilDe = (role: Role) => modulesDe(role)[0].chemin
 
 export const NOM_ROLE: Record<Role, string> = {
   ADMIN: 'Administrateur', RESPONSABLE_ATELIER: "Responsable d'atelier", OPERATEUR: 'Opérateur',

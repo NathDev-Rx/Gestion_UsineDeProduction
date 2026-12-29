@@ -34,6 +34,13 @@ export function Puce({ etat: [texte, couleur] }: { etat: [string, string] }) {
   return <span className={`puce ${couleur}`}><i />{texte}</span>
 }
 
+/** Niveau du stock d'une pièce par rapport à son seuil d'alerte. */
+export function Jauge({ piece }: { piece: { qteStock: number; seuilAlerte: number } }) {
+  if (!piece.seuilAlerte) return null
+  const largeur = Math.min(piece.qteStock / piece.seuilAlerte, 1) * 100
+  return <span className={`jauge ${alerteStock(piece)?.[1] ?? 'vert'}`}><i style={{ width: `${largeur}%` }} /></span>
+}
+
 export function Indicateur({ titre, valeur, icone: Icone, children }: { titre: string; valeur: string; icone: LucideIcon; children: ReactNode }) {
   return (
     <div className="carte indicateur">

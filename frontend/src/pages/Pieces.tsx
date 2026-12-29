@@ -2,16 +2,10 @@ import { Banknote, Boxes, Pencil, Plus, TriangleAlert } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { api, type LienPiece, type NomenclaturePiece, type Piece, type Profil } from '../api'
 import { EnTete } from '../composants/Cadre'
-import { alerteStock, fcfa, Indicateur, nb, nombre, normaliser, Puce } from '../composants/Commun'
+import { alerteStock, fcfa, Indicateur, Jauge, nb, nombre, normaliser, Puce } from '../composants/Commun'
 import { Formulaire } from '../composants/Formulaire'
 
 type Saisie = { type: 'piece'; piece?: Piece } | { type: 'composant'; lien?: LienPiece }
-
-function Jauge({ piece }: { piece: Piece }) {
-  if (!piece.seuilAlerte) return null
-  const largeur = Math.min(piece.qteStock / piece.seuilAlerte, 1) * 100
-  return <span className={`jauge ${alerteStock(piece)?.[1] ?? 'vert'}`}><i style={{ width: `${largeur}%` }} /></span>
-}
 
 export function PagePieces({ profil }: { profil: Profil }) {
   const [pieces, setPieces] = useState<Piece[] | null>(null)

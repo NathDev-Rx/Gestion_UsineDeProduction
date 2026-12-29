@@ -1,13 +1,11 @@
 import { CircleAlert, Clock, Gauge, Pencil, Plus, Tag } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { api, type Incident, type LotChoix, type PageIncidents as Resultat, type Profil, type StatutIncident, type SyntheseIncidents, type TypeIncident } from '../api'
+import { api, type Incident, type LotChoix, type PageIncidents as Resultat, type Profil, type SyntheseIncidents, type TypeIncident } from '../api'
 import { EnTete } from '../composants/Cadre'
 import { dateFr, duree, Indicateur, nb, nombre, Pagination, Puce } from '../composants/Commun'
 import { Formulaire, type Champ } from '../composants/Formulaire'
+import { STATUT_INCIDENT } from '../etats'
 
-const STATUT: Record<StatutIncident, [string, string]> = {
-  OUVERT: ['Ouvert', 'rouge'], SUIVI: ['Suivi', 'orange'], RESOLU: ['Résolu', 'vert'],
-}
 const COULEURS = ['rouge', 'orange', 'bleu', 'mauve']
 /** Objectif d'arrêt moyen par incident affiché sur la maquette, en minutes. */
 const CIBLE = 45
@@ -151,7 +149,7 @@ export function PageIncidents({ profil }: { profil: Profil }) {
                         <td>{i.libelleType}{i.observations && <div className="discret">{i.observations}</div>}</td>
                         <td className="nombre">{duree(i.tempsArret)}</td>
                         <td>{i.nomDeclarant}<div className="discret">{i.matricule}</div></td>
-                        <td><Puce etat={STATUT[i.statut]} /></td>
+                        <td><Puce etat={STATUT_INCIDENT[i.statut]} /></td>
                         {responsable && <td className="fin">{i.modifiable && <button className="icone" title="Suivre ou modifier"
                           aria-label={`Modifier ${i.numIncident}`} onClick={() => setSaisie({ type: 'incident', incident: i })}><Pencil size={15} /></button>}</td>}
                       </tr>))}</tbody>
@@ -198,7 +196,7 @@ export function PageIncidents({ profil }: { profil: Profil }) {
           valider="Enregistrer le suivi" onFermer={() => setSaisie(null)}
           champs={[
             { nom: 'statut', libelle: 'Statut', valeur: saisie.incident.statut,
-              options: Object.entries(STATUT).map(([valeur, [texte]]) => ({ valeur, texte })) },
+              options: Object.entries(STATUT_INCIDENT).map(([valeur, [texte]]) => ({ valeur, texte })) },
             ...champsIncident(saisie.incident),
           ]}
           onValider={v => enregistrer(`/incidents/${saisie.incident.numIncident}`, 'PUT', v)}

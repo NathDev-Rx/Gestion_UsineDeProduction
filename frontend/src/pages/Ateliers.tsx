@@ -1,16 +1,11 @@
 import { Factory, Layers, Pencil, Plus, Settings2 } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
-import { api, type Atelier, type EtatLigne, type EtatMachine, type Ligne, type Machine, type Profil, type ResponsablePossible } from '../api'
+import { api, type Atelier, type Ligne, type Machine, type Profil, type ResponsablePossible } from '../api'
 import { EnTete } from '../composants/Cadre'
 import { dateFr, Indicateur, nb, Puce } from '../composants/Commun'
 import { Formulaire } from '../composants/Formulaire'
+import { ETAT_LIGNE, ETAT_MACHINE } from '../etats'
 
-const ETAT_LIGNE: Record<EtatLigne, [string, string]> = {
-  ACTIVE: ['Active', 'vert'], INCIDENT: ['Incident', 'rouge'], MAINTENANCE: ['Maintenance', 'mauve'],
-}
-const ETAT_MACHINE: Record<EtatMachine, [string, string]> = {
-  EN_SERVICE: ['En service', 'vert'], REVISION: ['Révision', 'orange'], EN_PANNE: ['En panne', 'rouge'],
-}
 const options = (etats: Record<string, [string, string]>) =>
   Object.entries(etats).map(([valeur, [texte]]) => ({ valeur, texte }))
 

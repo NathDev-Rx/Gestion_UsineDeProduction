@@ -1,5 +1,6 @@
 import { CalendarCheck, Layers, Package, Pencil, Plus } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { api, type ChoixLot, type Lot, type PageLots, type Produit, type Profil, type SyntheseLots } from '../api'
 import { EnTete } from '../composants/Cadre'
 import { aujourdhui, dateFr, fcfa, Indicateur, nb, nombre, Pagination, Puce } from '../composants/Commun'
@@ -54,6 +55,15 @@ export function PageProduction({ profil }: { profil: Profil }) {
       setErreur((e as Error).message)
     }
   }
+
+  // Arrivée par « Nouveau lot » du tableau de bord ; l'état est effacé pour ne pas rouvrir au rechargement.
+  const { state } = useLocation()
+  const naviguer = useNavigate()
+  useEffect(() => {
+    if (!state?.nouveauLot) return
+    naviguer('.', { replace: true, state: null })
+    ouvrirLot()
+  }, [state, naviguer])
 
   async function enregistrer(chemin: string, methode: string, corps?: unknown) {
     await api(chemin, methode, corps)

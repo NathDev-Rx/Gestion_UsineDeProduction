@@ -16,7 +16,7 @@ Java 21 / Spring Boot · React / TypeScript · PostgreSQL 16
 | Maintenances | US-08 | ✅ |
 | Pièces & nomenclature | US-09 | ✅ |
 | Fournisseurs & achats | US-10 | ✅ |
-| Tableau de bord | figure 18 | à faire |
+| Tableau de bord | figure 18 | ✅ |
 
 ## Démarrer
 
@@ -135,6 +135,14 @@ Ne pas activer le profil `demo` : ses mots de passe sont publics.
 - Un achat ajoute sa quantité au stock de la pièce ; le corriger ou le supprimer ajuste le stock, qui ne peut pas devenir négatif.
 - Le prix d'achat est unitaire et hors taxes. Il ne modifie pas le prix unitaire de la fiche pièce.
 - Un fournisseur, une pièce ou une association lié à un achat ne peut plus être supprimé.
+
+## Tableau de bord (responsable d'atelier)
+
+- Page d'accueil du responsable, actualisée toutes les minutes.
+- Lots, machines, temps d'arrêt, lignes, incidents et maintenances : son atelier uniquement. Stock de pièces : toute l'usine.
+- « vs moyenne 7 jours » compare la journée en cours à la moyenne des 7 jours précédents.
+- Disponibilité : part des machines à l'état « En service ».
+- Lots et temps d'arrêt ont chacun leur graphique, car ils n'ont pas la même unité.
 
 ## Compléments apportés au diagramme de classes
 
