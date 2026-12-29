@@ -1,14 +1,14 @@
-import { CalendarCheck, Layers, Package, Pencil, Plus } from 'lucide-react'
+import { Pencil, Plus } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
 import { api, type ChoixLot, type Lot, type PageLots, type Produit, type Profil, type SyntheseLots } from '../api'
 import { EnTete } from '../composants/Cadre'
-import { aujourdhui, dateFr, fcfa, Indicateur, nb, nombre, Pagination, Puce } from '../composants/Commun'
+import { aujourdhui, Chargement, dateFr, fcfa, Indicateur, nb, nombre, Pagination, Puce } from '../composants/Commun'
 import { Formulaire } from '../composants/Formulaire'
+import { useGeste } from '../modules'
 
 type Saisie =
   | { type: 'produit'; produit?: Produit }
-  | { type: 'lot'; lot?: Lot; choix: ChoixLot }
+  | { type: 'lot'; lot?: Lot; ligne?: string; choix: ChoixLot }
 
 export function PageProduction({ profil }: { profil: Profil }) {
   const [produits, setProduits] = useState<Produit[] | null>(null)
@@ -48,22 +48,15 @@ export function PageProduction({ profil }: { profil: Profil }) {
     return () => { actif = false }
   }, [filtre, version])
 
-  async function ouvrirLot(lot?: Lot) {
+  async function ouvrirLot(lot?: Lot, ligne?: string) {
     try {
-      setSaisie({ type: 'lot', lot, choix: await api<ChoixLot>('/lots/choix') })
+      setSaisie({ type: 'lot', lot, ligne, choix: await api<ChoixLot>('/lots/choix') })
     } catch (e) {
       setErreur((e as Error).message)
     }
   }
 
-  // Arrivée par « Nouveau lot » du tableau de bord ; l'état est effacé pour ne pas rouvrir au rechargement.
-  const { state } = useLocation()
-  const naviguer = useNavigate()
-  useEffect(() => {
-    if (!state?.nouveauLot) return
-    naviguer('.', { replace: true, state: null })
-    ouvrirLot()
-  }, [state, naviguer])
+  useGeste(true, ({ ligne }) => ouvrirLot(undefined, ligne))
 
   async function enregistrer(chemin: string, methode: string, corps?: unknown) {
     await api(chemin, methode, corps)
@@ -71,15 +64,15 @@ export function PageProduction({ profil }: { profil: Profil }) {
     setVersion(v => v + 1)
   }
 
-  const titre = 'Gestion de la production & des lots'
+  const titre = 'Production'
   if (!produits || !synthese || !resultat) {
     return (
       <>
-        <EnTete fil="Opérations" titre={titre} />
+        <EnTete titre={titre} />
         <div className="contenu">{erreur
           ? <p className="alerte" role="alert">{erreur}{' '}
               <button className="lien" onClick={() => setVersion(v => v + 1)}>Réessayer</button></p>
-          : <p className="vide">Chargement…</p>}</div>
+          : <Chargement />}</div>
       </>
     )
   }
@@ -88,26 +81,22 @@ export function PageProduction({ profil }: { profil: Profil }) {
 
   return (
     <>
-      <EnTete fil="Opérations" titre={titre}>
+      <EnTete titre={titre}>
         <button className="bouton" disabled={!produits.length} title={produits.length ? undefined : "Aucun produit au catalogue"}
           onClick={() => ouvrirLot()}><Plus size={16} />Nouveau lot</button>
       </EnTete>
       <div className="contenu">
         {erreur && <p className="alerte" role="alert">{erreur}</p>}
         <div className="indicateurs">
-          <Indicateur titre="Lots produits aujourd'hui" valeur={nb(synthese.lotsJour, 'lot')} icone={CalendarCheck}>
-            <span className="puce bleu">{nb(synthese.lotsSemaine, 'lot')}</span> sur 7 jours</Indicateur>
-          <Indicateur titre="Unités produites (7 jours)" valeur={nombre(synthese.quantiteSemaine)} icone={Layers}>
-            <span className="puce vert">Stock mis à jour à chaque lot</span></Indicateur>
-          <Indicateur titre="Valeur du stock" valeur={fcfa(valeurStock)} icone={Package}>
-            <span className="puce mauve">{nb(produits.length, 'produit')}</span> au catalogue</Indicateur>
+          <Indicateur titre="Lots aujourd'hui" valeur={nombre(synthese.lotsJour)}>{nb(synthese.lotsSemaine, 'lot')} sur 7 jours</Indicateur>
+          <Indicateur titre="Unités sur 7 jours" valeur={nombre(synthese.quantiteSemaine)}>ajoutées au stock</Indicateur>
+          <Indicateur titre="Valeur du stock" valeur={fcfa(valeurStock)}>{nb(produits.length, 'produit')} au catalogue</Indicateur>
         </div>
 
         <div className="colonnes">
-          <section className="carte">
+          <section className="carte liste">
             <div className="titre-carte"><h2>Catalogue produits</h2>
-              {responsable && <button className="bouton doux" onClick={() => setSaisie({ type: 'produit' })}>
-                <Plus size={15} />Nouveau produit</button>}</div>
+              {responsable && <button className="bouton clair" onClick={() => setSaisie({ type: 'produit' })}>Nouveau produit</button>}</div>
             <div className="pile">
               <button className="choix" aria-pressed={!produit} onClick={() => setFiltre({ produit: null, page: 0 })}>
                 <strong>Tous les produits</strong>
@@ -116,9 +105,9 @@ export function PageProduction({ profil }: { profil: Profil }) {
               {produits.map(p => (
                 <button key={p.refProduit} className="choix" aria-pressed={p === produit}
                   onClick={() => setFiltre({ produit: p.refProduit, page: 0 })}>
-                  <span className="ligne-haut"><strong>{p.refProduit} • {p.designation}</strong>
-                    {p.qteStock === 0 && <Puce etat={['Épuisé', 'rouge']} />}</span>
-                  <span className="discret">{fcfa(p.prixVenteUnitaire)} • {nombre(p.qteStock)} en stock</span>
+                  <span className="ligne-haut"><strong>{p.designation}</strong><span className="discret">{p.refProduit}</span></span>
+                  {p.qteStock === 0 && <Puce etat={['Épuisé', 'rouge']} />}
+                  <span className="discret">{nombre(p.qteStock)} en stock, {fcfa(p.prixVenteUnitaire)}</span>
                 </button>
               ))}
             </div>
@@ -127,11 +116,8 @@ export function PageProduction({ profil }: { profil: Profil }) {
           <section className="carte">
             <div className="titre-carte">
               <h2>Lots de production{produit && ` — ${produit.refProduit} ${produit.designation}`} ({nombre(resultat.total)})</h2>
-              {responsable && produit && <button className="bouton doux" onClick={() => setSaisie({ type: 'produit', produit })}>
-                <Pencil size={14} />Modifier le produit</button>}
+              {responsable && produit && <button className="bouton clair" onClick={() => setSaisie({ type: 'produit', produit })}>Modifier le produit</button>}
             </div>
-            <p className="regle"><strong>Règle RG04</strong>
-              Un lot associe un ou plusieurs ouvriers, une ligne, une date et un produit.</p>
             {!resultat.lots.length
               ? <p className="vide">Aucun lot enregistré{produit && ' pour ce produit'}.</p>
               : <div className="defilement"><table>
@@ -174,11 +160,11 @@ export function PageProduction({ profil }: { profil: Profil }) {
       {saisie?.type === 'lot' && (
         <Formulaire titre={saisie.lot ? `Modifier ${saisie.lot.idLot}` : 'Nouveau lot de production'}
           regle={saisie.lot
-            ? 'Corriger la quantité ou supprimer le lot ajuste le stock du produit.'
-            : `La quantité sera ajoutée au stock du produit.${responsable ? '' : ' Vous serez inscrit comme ouvrier du lot.'}`}
+            ? 'RG04 : la ligne et le produit d\'un lot ne changent pas. Corriger la quantité ou supprimer le lot ajuste le stock du produit.'
+            : `RG04 : un lot associe des ouvriers, une ligne, une date et un produit. La quantité sera ajoutée au stock du produit.${responsable ? '' : ' Vous serez inscrit comme ouvrier du lot.'}`}
           valider="Enregistrer le lot" onFermer={() => setSaisie(null)}
           champs={[
-            { nom: 'numLigne', libelle: 'Ligne de production', valeur: saisie.lot?.numLigne, fige: !!saisie.lot,
+            { nom: 'numLigne', libelle: 'Ligne de production', valeur: saisie.lot?.numLigne ?? saisie.ligne, fige: !!saisie.lot,
               options: saisie.choix.lignes.map(l => ({ valeur: l.numLigne, texte: `${l.numLigne} • ${l.libelle}` })) },
             { nom: 'refProduit', libelle: 'Produit fabriqué', valeur: saisie.lot?.refProduit ?? produit?.refProduit, fige: !!saisie.lot,
               options: produits.map(p => ({ valeur: p.refProduit, texte: `${p.refProduit} • ${p.designation}` })) },

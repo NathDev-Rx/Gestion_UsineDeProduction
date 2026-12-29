@@ -11,12 +11,14 @@ import { PageMaintenances } from './pages/Maintenances'
 import { PageMonEquipe } from './pages/MonEquipe'
 import { PagePersonnel } from './pages/Personnel'
 import { PagePieces } from './pages/Pieces'
+import { PagePoste } from './pages/Poste'
 import { PageProduction } from './pages/Production'
 import { PageTableauDeBord } from './pages/TableauDeBord'
 import { useSession } from './session'
 
 const PAGES: Record<string, ComponentType<{ profil: Profil }>> = {
   '/tableau-de-bord': PageTableauDeBord,
+  '/poste': PagePoste,
   '/ateliers': PageAteliers,
   '/personnel': PagePersonnel,
   '/production': PageProduction,

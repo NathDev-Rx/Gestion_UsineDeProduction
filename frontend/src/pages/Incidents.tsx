@@ -1,26 +1,25 @@
-import { CircleAlert, Clock, Gauge, Pencil, Plus, Tag } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { Pencil, Plus } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { api, type Incident, type LotChoix, type PageIncidents as Resultat, type Profil, type SyntheseIncidents, type TypeIncident } from '../api'
 import { EnTete } from '../composants/Cadre'
-import { dateFr, duree, Indicateur, nb, nombre, Pagination, Puce } from '../composants/Commun'
+import { Chargement, ChoixEtat, dateFr, duree, Indicateur, nombre, Pagination, Puce } from '../composants/Commun'
 import { Formulaire, type Champ } from '../composants/Formulaire'
+import { notifier } from '../composants/Notification'
 import { STATUT_INCIDENT } from '../etats'
+import { useGeste } from '../modules'
 
-const COULEURS = ['rouge', 'orange', 'bleu', 'mauve']
 /** Objectif d'arrêt moyen par incident affiché sur la maquette, en minutes. */
 const CIBLE = 45
 
-type Saisie = { type: 'type'; typeIncident?: TypeIncident } | { type: 'incident'; incident: Incident }
+type Saisie = { type: 'type'; typeIncident?: TypeIncident } | { type: 'incident'; incident: Incident } | { type: 'declaration'; ligne?: string }
 
 export function PageIncidents({ profil }: { profil: Profil }) {
   const [reference, setReference] = useState<{ types: TypeIncident[]; synthese: SyntheseIncidents; lots: LotChoix[] } | null>(null)
   const [resultat, setResultat] = useState<Resultat | null>(null)
   const [filtre, setFiltre] = useState<{ type: string | null; page: number }>({ type: null, page: 0 })
   const [saisie, setSaisie] = useState<Saisie | null>(null)
-  const [declare, setDeclare] = useState<string | null>(null)
   const [erreur, setErreur] = useState<string | null>(null)
   const [version, setVersion] = useState(0)
-  const panneau = useRef<HTMLElement>(null)
 
   const responsable = profil.role === 'RESPONSABLE_ATELIER'
 
@@ -49,28 +48,41 @@ export function PageIncidents({ profil }: { profil: Profil }) {
     return () => { actif = false }
   }, [filtre, version])
 
+  useGeste(!!reference?.lots.length && !!reference.types.length, ({ ligne }) => setSaisie({ type: 'declaration', ligne }))
+
   async function enregistrer(chemin: string, methode: string, corps?: unknown) {
     await api(chemin, methode, corps)
     setSaisie(null)
     setVersion(v => v + 1)
   }
 
-  async function declarer(valeurs: Record<string, string>) {
-    const { numIncident } = await api<{ numIncident: string }>('/incidents', 'POST', valeurs)
-    setDeclare(numIncident)
-    setFiltre({ type: null, page: 0 })
-    setVersion(v => v + 1)
+  async function changerStatut(i: Incident, statut: Incident['statut']) {
+    try {
+      await enregistrer(`/incidents/${i.numIncident}`, 'PUT',
+        { codeType: i.codeType, tempsArret: i.tempsArret, observations: i.observations ?? '', statut })
+      notifier(`${i.numIncident} : ${STATUT_INCIDENT[statut][0]}`)
+    } catch (e) {
+      setErreur((e as Error).message)
+    }
   }
 
-  const titre = "Gestion des incidents & temps d'arrêt"
+  async function declarer(valeurs: Record<string, string>) {
+    const { numIncident } = await api<{ numIncident: string }>('/incidents', 'POST', valeurs)
+    setFiltre({ type: null, page: 0 })
+    setSaisie(null)
+    setVersion(v => v + 1)
+    return `Incident ${numIncident} enregistré`
+  }
+
+  const titre = 'Incidents'
   if (!reference || !resultat) {
     return (
       <>
-        <EnTete fil="Opérations" titre={titre} />
+        <EnTete titre={titre} />
         <div className="contenu">{erreur
           ? <p className="alerte" role="alert">{erreur}{' '}
               <button className="lien" onClick={() => setVersion(v => v + 1)}>Réessayer</button></p>
-          : <p className="vide">Chargement…</p>}</div>
+          : <Chargement />}</div>
       </>
     )
   }
@@ -91,56 +103,42 @@ export function PageIncidents({ profil }: { profil: Profil }) {
 
   return (
     <>
-      <EnTete fil="Opérations" titre={titre}>
-        <button className="bouton" onClick={() => {
-          panneau.current?.scrollIntoView({ block: 'nearest' })
-          panneau.current?.querySelector('select')?.focus()
-        }}><Plus size={16} />Déclarer un incident</button>
+      <EnTete titre={titre}>
+        {responsable && <button className="bouton clair" onClick={() => setSaisie({ type: 'type' })}>Nouveau type</button>}
+        <button className="bouton" disabled={!lots.length || !types.length}
+          title={!types.length ? "Il faut d'abord créer un type d'incident" : !lots.length ? 'Aucun lot de production enregistré' : undefined}
+          onClick={() => setSaisie({ type: 'declaration' })}><Plus size={16} />Déclarer un incident</button>
       </EnTete>
       <div className="contenu">
         {erreur && <p className="alerte" role="alert">{erreur}</p>}
         <div className="indicateurs">
-          <Indicateur titre="Incidents déclarés (mois)" valeur={nb(synthese.incidents, 'incident')} icone={CircleAlert}>
-            {evolution === null ? 'Aucun sur la même période du mois dernier'
-              : <><span className={`puce ${evolution > 0 ? 'rouge' : 'vert'}`}>{evolution > 0 && '+'}{evolution} %</span> vs même période du mois dernier</>}
+          <Indicateur titre="Incidents ce mois" valeur={nombre(synthese.incidents)}>
+            {evolution === null ? 'aucun à la même date le mois dernier'
+              : <><span className={`puce ${evolution > 0 ? 'rouge' : 'vert'}`}>{evolution > 0 && '+'}{evolution} %</span> sur un mois</>}
           </Indicateur>
-          <Indicateur titre="Temps d'arrêt cumulé (mois)" valeur={duree(synthese.tempsArret)} icone={Clock}>
-            <span className="puce rouge">{nombre(synthese.tempsArret)} min</span> total mesuré</Indicateur>
-          <Indicateur titre="Arrêt moyen / incident" valeur={moyenne === null ? '—' : duree(moyenne)} icone={Gauge}>
-            <span className="puce bleu">cible &lt; {CIBLE} min</span>
-            {moyenne !== null && (moyenne < CIBLE ? " dans l'objectif" : ' hors objectif')}</Indicateur>
-          <Indicateur titre="Type principal (mois)" valeur={principal?.codeType ?? '—'} icone={Tag}>
-            {principal
-              ? <><span className="puce orange">{principal.casMois} cas ({Math.round(principal.casMois / synthese.incidents * 100)} %)</span> {principal.libelle}</>
-              : 'Aucun incident ce mois-ci'}</Indicateur>
+          <Indicateur titre="Temps d'arrêt ce mois" valeur={duree(synthese.tempsArret)}>{nombre(synthese.tempsArret)} min au total</Indicateur>
+          <Indicateur titre="Arrêt moyen" valeur={moyenne === null ? '—' : duree(moyenne)}>
+            <span className={moyenne === null ? undefined : `puce ${moyenne < CIBLE ? 'vert' : 'rouge'}`}>
+              objectif {moyenne !== null && (moyenne < CIBLE ? 'tenu' : 'dépassé')} : moins de {CIBLE} min</span></Indicateur>
+          <Indicateur titre="Cause principale" valeur={principal?.libelle ?? '—'}>
+            {principal ? `${principal.casMois} cas sur ${synthese.incidents}` : 'aucun incident ce mois-ci'}</Indicateur>
         </div>
 
-        <div className="colonnes formulaire-droite">
-          <div className="pile large">
-            <section className="carte">
-              <div className="titre-carte"><h2>Référentiel des types d'incidents</h2>
-                {responsable && typeChoisi && <button className="bouton doux" onClick={() => setSaisie({ type: 'type', typeIncident: typeChoisi })}>
-                  <Pencil size={14} />Modifier {typeChoisi.codeType}</button>}
-                {responsable && <button className="bouton doux" onClick={() => setSaisie({ type: 'type' })}>
-                  <Plus size={15} />Nouveau type</button>}</div>
-              {types.length
-                ? <div className="grille-types">{types.map((t, i) => (
-                    <button key={t.codeType} className={`type ${COULEURS[i % COULEURS.length]}`} aria-pressed={t === typeChoisi}
-                      onClick={() => setFiltre({ type: t === typeChoisi ? null : t.codeType, page: 0 })}>
-                      <strong>{t.codeType}</strong><span>{t.libelle}</span>
-                      <small>{t.casMois} cas ce mois • {nombre(t.casTotal)} au total</small>
-                    </button>))}</div>
-                : <p className="vide">Aucun type d'incident.{responsable ? ' Créez-en un pour permettre les déclarations.' : ''}</p>}
-            </section>
-
-            <section className="carte">
+        <section className="carte">
+          <div className="onglets" role="group" aria-label="Filtrer par type">
+            <button aria-pressed={!typeChoisi} onClick={() => setFiltre({ type: null, page: 0 })}>Tous</button>
+            {types.map(t => (
+              <button key={t.codeType} aria-pressed={t === typeChoisi} title={t.codeType}
+                onClick={() => setFiltre({ type: t.codeType, page: 0 })}>{t.libelle}<small>{nombre(t.casTotal)}</small></button>))}
+          </div>
               <div className="titre-carte">
-                <h2>Historique des incidents{typeChoisi && ` — ${typeChoisi.codeType}`} ({nombre(resultat.total)})</h2>
-                {typeChoisi && <button className="lien" onClick={() => setFiltre({ type: null, page: 0 })}>Voir tous les types</button>}
+                <h2>{typeChoisi ? typeChoisi.libelle : 'Tous les incidents'} ({nombre(resultat.total)})</h2>
+                {responsable && typeChoisi && <button className="bouton clair" onClick={() => setSaisie({ type: 'type', typeIncident: typeChoisi })}>
+                  Modifier {typeChoisi.codeType}</button>}
               </div>
               {!resultat.incidents.length ? <p className="vide">Aucun incident déclaré.</p>
                 : <div className="defilement"><table>
-                    <thead><tr><th>N° inc.</th><th>Lot unique</th><th>Type</th><th>Arrêt</th><th>Déclaré par</th><th>Statut</th>
+                    <thead><tr><th>N° inc.</th><th>Lot unique</th><th>Type</th><th className="nombre">Arrêt</th><th>Déclaré par</th><th>Statut</th>
                       {responsable && <th><span className="lecteur">Actions</span></th>}</tr></thead>
                     <tbody>{resultat.incidents.map(i => (
                       <tr key={i.numIncident}>
@@ -149,32 +147,28 @@ export function PageIncidents({ profil }: { profil: Profil }) {
                         <td>{i.libelleType}{i.observations && <div className="discret">{i.observations}</div>}</td>
                         <td className="nombre">{duree(i.tempsArret)}</td>
                         <td>{i.nomDeclarant}<div className="discret">{i.matricule}</div></td>
-                        <td><Puce etat={STATUT_INCIDENT[i.statut]} /></td>
+                        <td>{responsable && i.modifiable
+                          ? <ChoixEtat libelle={`Statut de ${i.numIncident}`} etat={i.statut} etats={STATUT_INCIDENT}
+                              changer={statut => changerStatut(i, statut)} />
+                          : <Puce etat={STATUT_INCIDENT[i.statut]} />}</td>
                         {responsable && <td className="fin">{i.modifiable && <button className="icone" title="Suivre ou modifier"
                           aria-label={`Modifier ${i.numIncident}`} onClick={() => setSaisie({ type: 'incident', incident: i })}><Pencil size={15} /></button>}</td>}
                       </tr>))}</tbody>
                   </table></div>}
               <Pagination page={resultat.page} pages={resultat.pages} aller={page => setFiltre(f => ({ ...f, page }))} />
-            </section>
-          </div>
-
-          <section className="carte" ref={panneau}>
-            {declare && <p className="regle succes" role="status">Incident {declare} enregistré.</p>}
-            {!lots.length || !types.length
-              ? <><h2>Déclarer un incident</h2><p className="vide">
-                  {lots.length ? "Il faut d'abord créer un type d'incident." : 'Aucun lot de production sur lequel déclarer un incident.'}</p></>
-              : <Formulaire key={declare} titre="Déclarer un incident"
-                  regle="RG05 : un incident concerne un et un seul lot et exige un temps d'arrêt. Le numéro et la date sont automatiques."
-                  valider="Enregistrer l'incident" onValider={declarer}
-                  champs={[
-                    { nom: 'idLot', libelle: 'Lot de production concerné',
-                      options: lots.map(l => ({ valeur: l.idLot, texte: `${l.idLot} • ${l.numLigne} • ${l.refProduit} ${l.designation}` })) },
-                    ...champsIncident(),
-                  ]} />}
-          </section>
-        </div>
+        </section>
       </div>
 
+      {saisie?.type === 'declaration' && (
+        <Formulaire titre="Déclarer un incident"
+          regle="RG05 : un incident concerne un et un seul lot et exige un temps d'arrêt. Le numéro et la date sont automatiques."
+          valider="Enregistrer l'incident" onFermer={() => setSaisie(null)} onValider={declarer}
+          champs={[
+            { nom: 'idLot', libelle: 'Lot de production concerné', valeur: saisie.ligne && lots.find(l => l.numLigne === saisie.ligne)?.idLot,
+              options: lots.map(l => ({ valeur: l.idLot, texte: `${l.idLot} • ${l.numLigne} • ${l.refProduit} ${l.designation}` })) },
+            ...champsIncident(),
+          ]} />
+      )}
       {saisie?.type === 'type' && (
         <Formulaire titre={saisie.typeIncident ? `Modifier ${saisie.typeIncident.codeType}` : "Nouveau type d'incident"}
           valider="Enregistrer le type" onFermer={() => setSaisie(null)}

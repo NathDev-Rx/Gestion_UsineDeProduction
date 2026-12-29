@@ -1,9 +1,11 @@
-import { Banknote, PackageX, Pencil, Plus, ShoppingCart, Truck } from 'lucide-react'
+import { Pencil, Plus } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { api, type Achat, type Fournisseur, type PageAchats, type Profil, type SyntheseAchats } from '../api'
 import { EnTete } from '../composants/Cadre'
-import { aujourdhui, dateFr, fcfa, Indicateur, nb, nombre, normaliser, Pagination } from '../composants/Commun'
+import { aujourdhui, Chargement, dateFr, fcfa, Indicateur, nb, nombre, normaliser, Pagination } from '../composants/Commun'
 import { Formulaire } from '../composants/Formulaire'
+import { useGeste } from '../modules'
 
 interface Reference { fournisseurs: Fournisseur[]; pieces: { refPiece: string; libelle: string }[]; synthese: SyntheseAchats }
 type Saisie =
@@ -12,9 +14,10 @@ type Saisie =
   | { type: 'achat'; achat?: Achat }
 
 export function PageFournisseurs({ profil }: { profil: Profil }) {
+  const [parametres] = useSearchParams()
   const [reference, setReference] = useState<Reference | null>(null)
   const [resultat, setResultat] = useState<PageAchats | null>(null)
-  const [filtre, setFiltre] = useState({ fournisseur: '', piece: '', page: 0 })
+  const [filtre, setFiltre] = useState({ fournisseur: parametres.get('ouvrir') ?? '', piece: '', page: 0 })
   const [recherche, setRecherche] = useState('')
   const [saisie, setSaisie] = useState<Saisie | null>(null)
   const [erreur, setErreur] = useState<string | null>(null)
@@ -49,21 +52,23 @@ export function PageFournisseurs({ profil }: { profil: Profil }) {
     return () => { actif = false }
   }, [filtre, version])
 
+  useGeste(!admin && !!reference?.fournisseurs.some(f => f.pieces.length), () => setSaisie({ type: 'achat' }))
+
   async function enregistrer(chemin: string, methode: string, corps?: unknown) {
     await api(chemin, methode, corps)
     setSaisie(null)
     setVersion(v => v + 1)
   }
 
-  const titre = 'Gestion des fournisseurs & des achats'
+  const titre = 'Achats'
   if (!reference || !resultat) {
     return (
       <>
-        <EnTete fil="Logistique" titre={titre} />
+        <EnTete titre={titre} />
         <div className="contenu">{erreur
           ? <p className="alerte" role="alert">{erreur}{' '}
               <button className="lien" onClick={() => setVersion(v => v + 1)}>Réessayer</button></p>
-          : <p className="vide">Chargement…</p>}</div>
+          : <Chargement />}</div>
       </>
     )
   }
@@ -80,7 +85,7 @@ export function PageFournisseurs({ profil }: { profil: Profil }) {
 
   return (
     <>
-      <EnTete fil="Logistique" titre={titre}>
+      <EnTete titre={titre}>
         {admin
           ? <button className="bouton" onClick={() => setSaisie({ type: 'fournisseur' })}><Plus size={16} />Nouveau fournisseur</button>
           : <button className="bouton" disabled={!offres.length} title={offres.length ? undefined : "Associez d'abord une pièce à un fournisseur"}
@@ -89,20 +94,16 @@ export function PageFournisseurs({ profil }: { profil: Profil }) {
       <div className="contenu">
         {erreur && <p className="alerte" role="alert">{erreur}</p>}
         <div className="indicateurs">
-          <Indicateur titre="Fournisseurs" valeur={nb(fournisseurs.length, 'fournisseur')} icone={Truck}>
-            <span className="puce bleu">{nb(fournies.size, 'pièce')}</span> au catalogue</Indicateur>
-          <Indicateur titre="Achats (mois)" valeur={nb(synthese.achats, 'achat')} icone={ShoppingCart}>
-            <span className="puce vert">{nb(synthese.unites, 'unité')}</span> ajoutées au stock</Indicateur>
-          <Indicateur titre="Dépenses (mois)" valeur={fcfa(synthese.depenses)} icone={Banknote}>
-            <span className="puce mauve">Hors taxes</span></Indicateur>
-          <Indicateur titre="Pièces sans fournisseur" valeur={nb(orphelines.length, 'pièce')} icone={PackageX}>
-            {orphelines.length
-              ? <span className="puce orange">{orphelines.slice(0, 3).map(p => p.refPiece).join(', ')}{orphelines.length > 3 && '…'}</span>
-              : <span className="puce vert">toutes couvertes</span>}</Indicateur>
+          <Indicateur titre="Fournisseurs" valeur={nombre(fournisseurs.length)}>{nb(fournies.size, 'pièce')} au catalogue</Indicateur>
+          <Indicateur titre="Achats ce mois" valeur={nombre(synthese.achats)}>{nb(synthese.unites, 'unité')} reçue{synthese.unites > 1 && 's'}</Indicateur>
+          <Indicateur titre="Dépenses ce mois" valeur={fcfa(synthese.depenses)}>hors taxes</Indicateur>
+          <Indicateur titre="Pièces sans fournisseur" valeur={nombre(orphelines.length)}>
+            {orphelines.length ? <span className="puce orange">{orphelines.slice(0, 3).map(p => p.refPiece).join(', ')}{orphelines.length > 3 && '…'}</span>
+              : 'toutes couvertes'}</Indicateur>
         </div>
 
         <div className="colonnes">
-          <section className="carte">
+          <section className="carte liste">
             <div className="titre-carte"><h2>Fournisseurs</h2></div>
             <div className="outils">
               <input className="filtre" type="search" placeholder="Code, raison sociale…" aria-label="Rechercher un fournisseur"
@@ -115,8 +116,8 @@ export function PageFournisseurs({ profil }: { profil: Profil }) {
               </button>
               {affiches.map(f => (
                 <button key={f.codeFournisseur} className="choix" aria-pressed={f === fournisseur} onClick={() => choisir(f.codeFournisseur)}>
-                  <strong>{f.codeFournisseur} • {f.raisonSociale}</strong>
-                  <span className="discret">{nb(f.pieces.length, 'pièce')} • {f.telephone}</span>
+                  <span className="ligne-haut"><strong>{f.raisonSociale}</strong><span className="discret">{f.codeFournisseur}</span></span>
+                  <span className="discret">{nb(f.pieces.length, 'pièce')}, {f.telephone}</span>
                 </button>
               ))}
               {!affiches.length && <p className="vide">{fournisseurs.length ? 'Aucun fournisseur ne correspond.' : 'Aucun fournisseur enregistré.'}</p>}
@@ -128,9 +129,8 @@ export function PageFournisseurs({ profil }: { profil: Profil }) {
               <section className="carte">
                 <div className="titre-carte">
                   <h2>{fournisseur.codeFournisseur} — {fournisseur.raisonSociale}</h2>
-                  {admin && <button className="bouton doux" onClick={() => setSaisie({ type: 'fournisseur', fournisseur })}>
-                    <Pencil size={14} />Modifier la fiche</button>}
-                  <button className="bouton doux" onClick={() => setSaisie({ type: 'pieces', fournisseur })}><Plus size={15} />Associer des pièces</button>
+                  {admin && <button className="bouton clair" onClick={() => setSaisie({ type: 'fournisseur', fournisseur })}>Modifier la fiche</button>}
+                  <button className="bouton clair" onClick={() => setSaisie({ type: 'pieces', fournisseur })}>Associer des pièces</button>
                 </div>
                 <p className="discret">{fournisseur.adresse} • {fournisseur.telephone}</p>
                 {!fournisseur.pieces.length ? <p className="vide">Aucune pièce associée à ce fournisseur.</p>
@@ -155,8 +155,6 @@ export function PageFournisseurs({ profil }: { profil: Profil }) {
                   {(fournisseur?.pieces ?? pieces).map(p => <option key={p.refPiece} value={p.refPiece}>{p.refPiece} • {p.libelle}</option>)}
                 </select>
               </div>
-              <p className="regle"><strong>Règle RG08</strong>
-                Une pièce peut avoir plusieurs fournisseurs ; les prix et dates d'achat sont conservés.</p>
               {!resultat.achats.length ? <p className="vide">Aucun achat enregistré.</p>
                 : <div className="defilement"><table>
                     <thead><tr><th>Date</th><th>Pièce</th><th>Fournisseur</th><th className="nombre">Prix HT</th><th className="nombre">Quantité</th>
@@ -212,7 +210,7 @@ export function PageFournisseurs({ profil }: { profil: Profil }) {
       )}
       {saisie?.type === 'achat' && (
         <Formulaire titre={saisie.achat ? `Achat de ${saisie.achat.refPiece} — ${saisie.achat.raisonSociale}` : 'Enregistrer un achat'}
-          regle={saisie.achat ? "Corriger la quantité ou supprimer l'achat ajuste le stock de la pièce." : 'La quantité sera ajoutée au stock de la pièce.'}
+          regle={saisie.achat ? "Corriger la quantité ou supprimer l'achat ajuste le stock de la pièce." : 'RG08 : une pièce peut avoir plusieurs fournisseurs. La quantité sera ajoutée à son stock.'}
           valider="Enregistrer l'achat" onFermer={() => setSaisie(null)}
           champs={[
             ...(saisie.achat ? [] : [{ nom: 'offre', libelle: 'Pièce et fournisseur', options: offres,

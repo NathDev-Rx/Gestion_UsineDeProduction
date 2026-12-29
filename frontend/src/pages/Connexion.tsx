@@ -1,32 +1,40 @@
-import { useEffect, useState, type FormEvent } from 'react'
-import { api, type Role, type Synthese } from '../api'
+import { Eye, EyeOff } from 'lucide-react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import type { Role } from '../api'
 import { Marque } from '../composants/Cadre'
+import { NOM_ROLE } from '../modules'
 import { useSession } from '../session'
 
-const PROFILS: { role: Role; court: string; espace: string }[] = [
-  { role: 'ADMIN', court: 'Admin', espace: 'Administration' },
-  { role: 'RESPONSABLE_ATELIER', court: 'Resp. Atelier', espace: 'Atelier' },
-  { role: 'OPERATEUR', court: 'Opérateur', espace: 'Opérateur' },
+const PROFILS: { role: Role; acces: string }[] = [
+  { role: 'OPERATEUR', acces: 'Je produis, je signale un incident, je répare une machine' },
+  { role: 'RESPONSABLE_ATELIER', acces: 'Je suis mon atelier, ses machines, ses stocks et ses achats' },
+  { role: 'ADMIN', acces: "Je gère les ateliers, le personnel et les comptes d'accès" },
 ]
+const CLE_PROFIL = 'fabricore:dernier-profil'
 
+/** Trois bandes, une par profil : celle que l'on choisit s'ouvre et contient les champs. */
 export function PageConnexion() {
   const { connecter } = useSession()
-  const [role, setRole] = useState<Role>('RESPONSABLE_ATELIER')
+  const [role, setRole] = useState(() => PROFILS.find(p => p.role === localStorage.getItem(CLE_PROFIL))?.role ?? null)
+  const [login, setLogin] = useState('')
+  const [mdp, setMdp] = useState('')
   const [erreur, setErreur] = useState<string | null>(null)
   const [enCours, setEnCours] = useState(false)
+  const [visible, setVisible] = useState(false)
   const [oubli, setOubli] = useState(false)
-  const [synthese, setSynthese] = useState<Synthese | null>(null)
+  const identifiant = useRef<HTMLInputElement>(null)
 
-  // Purement informatif : en cas d'échec, le bandeau reste masqué.
-  useEffect(() => { api<Synthese>('/public/synthese').then(setSynthese, () => {}) }, [])
+  useEffect(() => identifiant.current?.focus(), [role])
 
   async function soumettre(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    const f = new FormData(e.currentTarget)
+    if (!role) return
+    const durable = new FormData(e.currentTarget).has('rester')
     setEnCours(true)
     setErreur(null)
     try {
-      await connecter(String(f.get('login')), String(f.get('mdp')), role, f.has('rester'))
+      await connecter(login, mdp, role, durable)
+      localStorage.setItem(CLE_PROFIL, role)
     } catch (err) {
       setErreur((err as Error).message)
       setEnCours(false)
@@ -34,61 +42,43 @@ export function PageConnexion() {
   }
 
   return (
-    <div className="connexion">
-      <section className="vitrine">
-        <Marque />
-        <div>
-          <h1>Pilotez votre usine industrielle avec rigueur et traçabilité</h1>
-          <p>Accès sécurisé par profil métier : supervisez ateliers, lignes de fabrication, lots de production,
-            incidents, maintenances et stocks de pièces détachées.</p>
-          <ul>
-            <li><strong>Administrateur</strong>Ateliers, personnel, équipes et référentiel fournisseurs</li>
-            <li><strong>Responsable d'atelier</strong>Lignes, machines, produits, incidents, pièces et achats</li>
-            <li><strong>Opérateur & Chef d'équipe</strong>Lots de production, déclaration d'incidents et maintenances</li>
-          </ul>
-        </div>
-        {synthese && (
-          <dl>
-            <div><dt>Ateliers</dt><dd>{synthese.ateliers}</dd></div>
-            <div><dt>Lignes de fab.</dt><dd>{synthese.lignes}</dd></div>
-            <div><dt>Machines suivies</dt><dd>{synthese.machines}</dd></div>
-          </dl>
-        )}
-      </section>
-      <main>
-        <form className="carte" onSubmit={soumettre}>
-          <h2>Connexion à FabriCore</h2>
-          <p className="discret">Sélectionnez votre profil et saisissez vos identifiants d'accès.</p>
-          <fieldset>
-            <legend>Profil de session (accès filtré par rôle)</legend>
-            <div className="segments">
-              {PROFILS.map(p => (
-                <label key={p.role}>
-                  <input type="radio" name="profil" checked={role === p.role} onChange={() => setRole(p.role)} />
-                  <span>{p.court}</span>
-                </label>
-              ))}
-            </div>
-          </fieldset>
-          <div className="champ">
-            <label htmlFor="login">Identifiant (login)</label>
-            <input id="login" name="login" required autoFocus autoComplete="username" />
-          </div>
-          <div className="champ">
-            <label htmlFor="mdp">Mot de passe (mdp)</label>
-            <input id="mdp" name="mdp" type="password" required autoComplete="current-password" />
-          </div>
-          <div className="options">
-            <label><input type="checkbox" name="rester" /> Rester connecté sur ce poste</label>
-            <button type="button" className="lien" onClick={() => setOubli(true)}>Mot de passe oublié ?</button>
-          </div>
-          {oubli && <p className="regle" role="status">Contactez l'administrateur de l'usine pour réinitialiser votre mot de passe.</p>}
-          {erreur && <p className="alerte" role="alert">{erreur}</p>}
-          <button className="bouton large" disabled={enCours}>
-            {enCours ? 'Connexion…' : `Se connecter à l'espace ${PROFILS.find(p => p.role === role)!.espace}`}
-          </button>
-        </form>
-      </main>
-    </div>
+    <form className="connexion" onSubmit={soumettre}>
+      <header><h1>Qui êtes-vous ?</h1><Marque /></header>
+      <div className="bandes" role="radiogroup" aria-label="Profil">
+        {PROFILS.map(p => (
+          <section key={p.role} className={`bande${p.role === role ? ' ouverte' : ''}`}>
+            <label>
+              <input type="radio" name="profil" checked={p.role === role} onChange={() => { setRole(p.role); setErreur(null) }} />
+              <strong>{NOM_ROLE[p.role]}</strong>
+              <span>{p.acces}</span>
+            </label>
+            {p.role === role && (
+              <div className="acces">
+                <div className="champ">
+                  <label htmlFor="login">Identifiant</label>
+                  <input id="login" ref={identifiant} value={login} onChange={e => setLogin(e.target.value)} required autoComplete="username" />
+                </div>
+                <div className="champ">
+                  <label htmlFor="mdp">Mot de passe</label>
+                  <div className="secret">
+                    <input id="mdp" type={visible ? 'text' : 'password'} value={mdp} onChange={e => setMdp(e.target.value)} required autoComplete="current-password" />
+                    <button type="button" className="icone" onClick={() => setVisible(v => !v)}
+                      aria-label={visible ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}>
+                      {visible ? <EyeOff size={18} /> : <Eye size={18} />}</button>
+                  </div>
+                </div>
+                <button className="bouton large" disabled={enCours}>{enCours ? 'Connexion…' : 'Entrer'}</button>
+                <div className="options">
+                  <label><input type="checkbox" name="rester" /> Rester connecté sur ce poste</label>
+                  <button type="button" onClick={() => setOubli(true)}>Mot de passe oublié ?</button>
+                </div>
+                {oubli && <p role="status">Demandez à l'administrateur de l'usine de réinitialiser votre mot de passe.</p>}
+                {erreur && <p className="alerte" role="alert">{erreur}</p>}
+              </div>
+            )}
+          </section>
+        ))}
+      </div>
+    </form>
   )
 }

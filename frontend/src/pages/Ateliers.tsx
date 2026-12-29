@@ -1,10 +1,13 @@
-import { Factory, Layers, Pencil, Plus, Settings2 } from 'lucide-react'
+import { Pencil, Plus } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { api, type Atelier, type Ligne, type Machine, type Profil, type ResponsablePossible } from '../api'
 import { EnTete } from '../composants/Cadre'
-import { dateFr, Indicateur, nb, Puce } from '../composants/Commun'
+import { Chargement, ChoixEtat, dateFr, Indicateur, nb, nombre, Puce } from '../composants/Commun'
 import { Formulaire } from '../composants/Formulaire'
+import { changerEtatLigne, changerEtatMachine, lireParc } from '../composants/Plan'
 import { ETAT_LIGNE, ETAT_MACHINE } from '../etats'
+import { useGeste } from '../modules'
 
 const options = (etats: Record<string, [string, string]>) =>
   Object.entries(etats).map(([valeur, [texte]]) => ({ valeur, texte }))
@@ -12,46 +15,41 @@ const options = (etats: Record<string, [string, string]>) =>
 type Saisie =
   | { type: 'atelier'; atelier?: Atelier; responsables: ResponsablePossible[] }
   | { type: 'ligne'; ligne?: Ligne }
-  | { type: 'machine'; machine?: Machine }
+  | { type: 'machine'; ligne: Ligne; machine?: Machine }
 
 export function PageAteliers({ profil }: { profil: Profil }) {
   const [ateliers, setAteliers] = useState<Atelier[] | null>(null)
-  const [lignes, setLignes] = useState<Ligne[]>([])
-  const [machines, setMachines] = useState<Machine[]>([])
-  const [choixAtelier, setChoixAtelier] = useState(profil.numAtelier)
-  const [choixLigne, setChoixLigne] = useState<string | null>(null)
+  const [parc, setParc] = useState<{ numAtelier: string; lignes: Ligne[]; machines: Machine[] } | null>(null)
+  const [parametres] = useSearchParams()
+  const [choixAtelier, setChoixAtelier] = useState(parametres.get('ouvrir') ?? profil.numAtelier)
   const [saisie, setSaisie] = useState<Saisie | null>(null)
   const [erreur, setErreur] = useState<string | null>(null)
   const [version, setVersion] = useState(0)
 
   const atelier = ateliers?.find(a => a.numAtelier === choixAtelier) ?? ateliers?.[0]
   const numAtelier = atelier?.numAtelier
-  // Les lignes d'un autre atelier peuvent rester en mémoire le temps du chargement.
-  const lignesAtelier = lignes.filter(l => l.numAtelier === numAtelier)
-  const ligne = lignesAtelier.find(l => l.numLigne === choixLigne) ?? lignesAtelier[0]
-  const numLigne = ligne?.numLigne
-  const machinesLigne = machines.filter(m => m.numLigne === numLigne)
+  // Le parc d'un autre atelier peut rester en mémoire le temps du chargement.
+  const charge = parc?.numAtelier === numAtelier ? parc : null
+  const lignes = charge?.lignes ?? []
 
   const admin = profil.role === 'ADMIN'
   const dirige = profil.role === 'RESPONSABLE_ATELIER' && numAtelier !== undefined && numAtelier === profil.numAtelier
 
   /** `actif` évite qu'une réponse tardive remplace celle d'une sélection plus récente. */
-  const charger = useCallback(<T,>(chemin: string, recevoir: (donnees: T) => void) => {
+  const charger = useCallback(<T,>(donnees: Promise<T>, recevoir: (donnees: T) => void) => {
     let actif = true
-    api<T>(chemin).then(
+    donnees.then(
       d => { if (actif) { recevoir(d); setErreur(null) } },
       (e: Error) => { if (actif) setErreur(e.message) },
     )
     return () => { actif = false }
   }, [])
 
-  useEffect(() => charger('/ateliers', setAteliers), [charger, version])
+  useEffect(() => charger(api<Atelier[]>('/ateliers'), setAteliers), [charger, version])
   useEffect(() => {
-    if (numAtelier) return charger(`/ateliers/${numAtelier}/lignes`, setLignes)
+    if (!numAtelier) return
+    return charger(lireParc(numAtelier), setParc)
   }, [charger, numAtelier, version])
-  useEffect(() => {
-    if (numLigne) return charger(`/lignes/${numLigne}/machines`, setMachines)
-  }, [charger, numLigne, version])
 
   async function ouvrirAtelier(modifie?: Atelier) {
     try {
@@ -69,14 +67,25 @@ export function PageAteliers({ profil }: { profil: Profil }) {
     setVersion(v => v + 1)
   }
 
+  async function agir(action: () => Promise<void>) {
+    try {
+      await action()
+      setVersion(v => v + 1)
+    } catch (e) {
+      setErreur((e as Error).message)
+    }
+  }
+
+  useGeste(admin && !!ateliers, () => ouvrirAtelier())
+
   if (!ateliers) {
     return (
       <>
-        <EnTete fil="Structure & Parc" titre="Gestion des ateliers, lignes & machines" />
+        <EnTete titre="Usine" />
         <div className="contenu">{erreur
           ? <p className="alerte" role="alert">{erreur}{' '}
               <button className="lien" onClick={() => setVersion(v => v + 1)}>Réessayer</button></p>
-          : <p className="vide">Chargement…</p>}</div>
+          : <Chargement />}</div>
       </>
     )
   }
@@ -85,96 +94,80 @@ export function PageAteliers({ profil }: { profil: Profil }) {
 
   return (
     <>
-      <EnTete fil="Structure & Parc" titre="Gestion des ateliers, lignes & machines">
+      <EnTete titre="Usine">
         {admin && <button className="bouton" onClick={() => ouvrirAtelier()}><Plus size={16} />Nouvel atelier</button>}
       </EnTete>
       <div className="contenu">
         {erreur && <p className="alerte" role="alert">{erreur}</p>}
         <div className="indicateurs">
-          <Indicateur titre="Ateliers" valeur={nb(ateliers.length, 'atelier')} icone={Factory}>
-            <span className="puce bleu">1 responsable par atelier</span> RG01</Indicateur>
-          <Indicateur titre="Lignes de fabrication" valeur={nb(total('nbLignes'), 'ligne')} icone={Layers}>
-            <span className="puce vert">{total('nbLignesActives')} / {total('nbLignes')} actives</span></Indicateur>
-          <Indicateur titre="Parc machines" valeur={nb(total('nbMachines'), 'machine')} icone={Settings2}>
-            <span className="puce mauve">1 ligne max par machine</span> RG02</Indicateur>
+          <Indicateur titre="Ateliers" valeur={nombre(ateliers.length)}>un responsable chacun</Indicateur>
+          <Indicateur titre="Lignes de fabrication" valeur={nombre(total('nbLignes'))}>{total('nbLignesActives')} actives</Indicateur>
+          <Indicateur titre="Machines" valeur={nombre(total('nbMachines'))}>une seule ligne par machine</Indicateur>
         </div>
 
         <div className="colonnes">
-          <section className="carte">
+          <section className="carte liste">
             <div className="titre-carte"><h2>Ateliers</h2></div>
             <div className="pile">
               {ateliers.map(a => (
                 <button key={a.numAtelier} className="choix" aria-pressed={a === atelier}
                   onClick={() => setChoixAtelier(a.numAtelier)}>
-                  <span className="ligne-haut"><strong>{a.numAtelier} • {a.libelle}</strong>
-                    <Puce etat={a.nbLignesActives ? ['Actif', 'vert'] : a.nbLignes ? ["À l'arrêt", 'orange'] : ['Sans ligne', 'gris']} />
-                  </span>
-                  <span>Resp. : {a.nomResponsable}</span>
-                  <span className="discret">{nb(a.nbLignes, 'ligne')} • {nb(a.nbMachines, 'machine')}</span>
+                  <span className="ligne-haut"><strong>{a.libelle}</strong><span className="discret">{a.numAtelier}</span></span>
+                  <span className="discret">{a.nomResponsable}</span>
+                  <span className="discret">{nb(a.nbLignes, 'ligne')}, {nb(a.nbMachines, 'machine')}
+                    {a.nbLignes > 0 && !a.nbLignesActives && ", à l'arrêt"}</span>
                 </button>
               ))}
               {!ateliers.length && <p className="vide">Aucun atelier enregistré.</p>}
             </div>
-            <p className="regle mauve"><strong>Règle RG01 — Responsable unique</strong>
-              Chaque atelier est dirigé par un seul collaborateur responsable.</p>
           </section>
 
           {atelier && (
-            <div className="pile large">
-              <section className="carte">
-                <div className="titre-carte">
-                  <div><h2>Lignes de fabrication — {atelier.numAtelier} {atelier.libelle}</h2>
-                    <p className="discret">Responsable unique : {atelier.nomResponsable} ({atelier.matriculeResponsable})</p></div>
-                  {admin && <button className="bouton doux" onClick={() => ouvrirAtelier(atelier)}>
-                    <Pencil size={14} />Modifier l'atelier</button>}
-                  {dirige && <button className="bouton doux" onClick={() => setSaisie({ type: 'ligne' })}>
-                    <Plus size={15} />Ajouter une ligne</button>}
-                </div>
-                <div className="grille-lignes">
-                  {lignesAtelier.map(l => (
-                    <button key={l.numLigne} className="choix" aria-pressed={l === ligne}
-                      onClick={() => setChoixLigne(l.numLigne)}>
-                      <span className="ligne-haut">{l.numLigne}<Puce etat={ETAT_LIGNE[l.etat]} /></span>
-                      <strong>{l.libelle}</strong>
-                      <span className="discret">{l.nbOperateurs} op. requis • {nb(l.nbMachines, 'machine')}</span>
-                    </button>
-                  ))}
-                </div>
-                {!atelier.nbLignes && <p className="vide">Cet atelier n'a pas encore de ligne de fabrication.
-                  {admin && " C'est au responsable d'atelier de les créer."}</p>}
-              </section>
-
-              {ligne && (
-                <section className="carte">
-                  <div className="titre-carte">
-                    <h2>Machines rattachées à {ligne.numLigne} ({ligne.nbMachines})</h2>
-                    {dirige && <>
-                      <button className="bouton doux" onClick={() => setSaisie({ type: 'ligne', ligne })}>
-                        <Pencil size={14} />Modifier la ligne</button>
-                      <button className="bouton" onClick={() => setSaisie({ type: 'machine' })}>
-                        <Plus size={15} />Rattacher une machine</button>
-                    </>}
-                  </div>
-                  <p className="regle"><strong>Contrainte RG02</strong>
-                    Chaque machine n'appartient qu'à une et une seule ligne de fabrication.</p>
-                  {ligne.nbMachines === 0
-                    ? <p className="vide">Aucune machine rattachée à cette ligne.</p>
-                    : <div className="defilement"><table>
-                        <thead><tr><th>ID machine</th><th>Désignation</th><th>Ligne unique</th><th>Dernière maint.</th><th>État</th>
-                          {dirige && <th><span className="lecteur">Actions</span></th>}</tr></thead>
-                        <tbody>{machinesLigne.map(m => (
-                          <tr key={m.idMachine}>
-                            <td><strong>{m.idMachine}</strong></td><td>{m.designation}</td>
-                            <td className="bleu">{m.numLigne}</td>
-                            <td>{m.derniereMaintenance ? dateFr(m.derniereMaintenance) : '—'}</td><td><Puce etat={ETAT_MACHINE[m.etat]} /></td>
-                            {dirige && <td className="fin"><button className="icone" title="Modifier"
-                              aria-label={`Modifier ${m.idMachine}`}
-                              onClick={() => setSaisie({ type: 'machine', machine: m })}><Pencil size={15} /></button></td>}
-                          </tr>))}</tbody>
-                      </table></div>}
-                </section>
-              )}
-            </div>
+            <section className="carte">
+              <div className="titre-carte">
+                <div><h2>{atelier.libelle}</h2>
+                  <p className="discret">{atelier.numAtelier}, dirigé par {atelier.nomResponsable} ({atelier.matriculeResponsable})</p></div>
+                {admin && <button className="bouton clair" onClick={() => ouvrirAtelier(atelier)}>Modifier l'atelier</button>}
+                {dirige && <button className="bouton" onClick={() => setSaisie({ type: 'ligne' })}>Ajouter une ligne</button>}
+              </div>
+              {!charge ? <Chargement />
+                : !lignes.length ? <p className="vide">Cet atelier n'a pas encore de ligne de fabrication.
+                    {admin && " C'est au responsable d'atelier de les créer."}</p>
+                : <div className="defilement"><table className="arbre">
+                    <thead><tr><th>Ligne et machines</th><th>Désignation</th><th>Dernière maintenance</th><th>État</th>
+                      {dirige && <th><span className="lecteur">Actions</span></th>}</tr></thead>
+                    {lignes.map(l => {
+                      const machines = charge.machines.filter(m => m.numLigne === l.numLigne)
+                      return (
+                        <tbody key={l.numLigne}>
+                          <tr className="groupe">
+                            <th scope="rowgroup">{l.numLigne}</th>
+                            <td><strong>{l.libelle}</strong></td>
+                            <td className="discret">{nb(l.nbOperateurs, 'opérateur')}, {nb(machines.length, 'machine')}</td>
+                            <td>{!dirige ? <Puce etat={ETAT_LIGNE[l.etat]} />
+                              : <ChoixEtat libelle={`État de ${l.numLigne}`} etat={l.etat} etats={ETAT_LIGNE}
+                                  changer={etat => agir(() => changerEtatLigne(l, etat))} />}</td>
+                            {dirige && <td className="fin">
+                              <button className="icone" title="Rattacher une machine" aria-label={`Rattacher une machine à ${l.numLigne}`}
+                                onClick={() => setSaisie({ type: 'machine', ligne: l })}><Plus size={16} /></button>
+                              <button className="icone" title="Modifier la ligne" aria-label={`Modifier ${l.numLigne}`}
+                                onClick={() => setSaisie({ type: 'ligne', ligne: l })}><Pencil size={15} /></button></td>}
+                          </tr>
+                          {machines.map(m => (
+                            <tr key={m.idMachine}>
+                              <td>{m.idMachine}</td><td>{m.designation}</td>
+                              <td>{m.derniereMaintenance ? dateFr(m.derniereMaintenance) : <span className="discret">Aucune</span>}</td>
+                              <td>{!dirige ? <Puce etat={ETAT_MACHINE[m.etat]} />
+                                : <ChoixEtat libelle={`État de ${m.idMachine}`} etat={m.etat} etats={ETAT_MACHINE}
+                                    changer={etat => agir(() => changerEtatMachine(m, etat))} />}</td>
+                              {dirige && <td className="fin"><button className="icone" title="Modifier" aria-label={`Modifier ${m.idMachine}`}
+                                onClick={() => setSaisie({ type: 'machine', ligne: l, machine: m })}><Pencil size={15} /></button></td>}
+                            </tr>))}
+                          {!machines.length && <tr><td colSpan={dirige ? 5 : 4} className="discret">Aucune machine rattachée</td></tr>}
+                        </tbody>)
+                    })}
+                  </table></div>}
+            </section>
           )}
         </div>
       </div>
@@ -216,28 +209,23 @@ export function PageAteliers({ profil }: { profil: Profil }) {
             await (saisie.ligne
               ? enregistrer(`/lignes/${saisie.ligne.numLigne}`, 'PUT', corps)
               : enregistrer(`/ateliers/${atelier.numAtelier}/lignes`, 'POST', corps))
-            setChoixLigne(v.numLigne)
           }}
-          onSupprimer={saisie.ligne && (async () => {
-            const { numLigne: num } = saisie.ligne!
-            await enregistrer(`/lignes/${num}`, 'DELETE')
-            setLignes(liste => liste.filter(l => l.numLigne !== num))
-          })} />
+          onSupprimer={saisie.ligne && (() => enregistrer(`/lignes/${saisie.ligne!.numLigne}`, 'DELETE'))} />
       )}
-      {saisie?.type === 'machine' && ligne && (
-        <Formulaire titre={saisie.machine ? `Modifier ${saisie.machine.idMachine}` : `Rattacher une machine à ${ligne.numLigne}`}
+      {saisie?.type === 'machine' && (
+        <Formulaire titre={saisie.machine ? `Modifier ${saisie.machine.idMachine}` : `Rattacher une machine à ${saisie.ligne.numLigne}`}
           regle="RG02 : une machine n'appartient qu'à une ligne. Changer de ligne la retire de l'ancienne."
           valider="Enregistrer la machine" onFermer={() => setSaisie(null)}
           champs={[
             { nom: 'idMachine', libelle: 'Identifiant', valeur: saisie.machine?.idMachine, code: true, fige: !!saisie.machine, aide: saisie.machine ? undefined : 'Exemple : MAC-36' },
             { nom: 'designation', libelle: 'Désignation', valeur: saisie.machine?.designation },
             { nom: 'etat', libelle: 'État', valeur: saisie.machine?.etat ?? 'EN_SERVICE', options: options(ETAT_MACHINE) },
-            { nom: 'numLigne', libelle: 'Ligne', valeur: ligne.numLigne, fige: !saisie.machine,
-              options: lignesAtelier.map(l => ({ valeur: l.numLigne, texte: `${l.numLigne} • ${l.libelle}` })) },
+            { nom: 'numLigne', libelle: 'Ligne', valeur: saisie.ligne.numLigne, fige: !saisie.machine,
+              options: lignes.map(l => ({ valeur: l.numLigne, texte: `${l.numLigne} • ${l.libelle}` })) },
           ]}
           onValider={v => saisie.machine
             ? enregistrer(`/machines/${saisie.machine.idMachine}`, 'PUT', v)
-            : enregistrer(`/lignes/${ligne.numLigne}/machines`, 'POST', v)}
+            : enregistrer(`/lignes/${saisie.ligne.numLigne}/machines`, 'POST', v)}
           onSupprimer={saisie.machine && (() => enregistrer(`/machines/${saisie.machine!.idMachine}`, 'DELETE'))} />
       )}
     </>

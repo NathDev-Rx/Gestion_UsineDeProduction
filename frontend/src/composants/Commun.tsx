@@ -1,5 +1,5 @@
-import type { LucideIcon } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { ChevronDown } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
 
 export const nb = (n: number, mot: string) => `${n} ${mot}${n > 1 ? 's' : ''}`
 
@@ -34,6 +34,34 @@ export function Puce({ etat: [texte, couleur] }: { etat: [string, string] }) {
   return <span className={`puce ${couleur}`}><i />{texte}</span>
 }
 
+/** État modifiable sur place : la liste native, invisible, recouvre l'étiquette (clavier et téléphone compris). */
+export function ChoixEtat<E extends string>({ libelle, etat, etats, changer }: {
+  libelle: string; etat: E; etats: Record<E, [string, string]>; changer(etat: E): Promise<void>
+}) {
+  const [enCours, setEnCours] = useState(false)
+  return (
+    <span className="choix-etat">
+      <Puce etat={etats[etat]} /><ChevronDown size={14} />
+      <select aria-label={libelle} value={etat} disabled={enCours} onChange={async e => {
+        setEnCours(true)
+        try { await changer(e.target.value as E) } finally { setEnCours(false) }
+      }}>
+        {(Object.entries(etats) as [E, [string, string]][]).map(([valeur, [texte]]) => <option key={valeur} value={valeur}>{texte}</option>)}
+      </select>
+    </span>
+  )
+}
+
+/** Silhouette de la page pendant le chargement. */
+export function Chargement() {
+  return (
+    <div className="chargement" role="status">
+      <span className="lecteur">Chargement…</span>
+      {Array.from({ length: 9 }, (_, i) => <i key={i} />)}
+    </div>
+  )
+}
+
 /** Niveau du stock d'une pièce par rapport à son seuil d'alerte. */
 export function Jauge({ piece }: { piece: { qteStock: number; seuilAlerte: number } }) {
   if (!piece.seuilAlerte) return null
@@ -41,10 +69,10 @@ export function Jauge({ piece }: { piece: { qteStock: number; seuilAlerte: numbe
   return <span className={`jauge ${alerteStock(piece)?.[1] ?? 'vert'}`}><i style={{ width: `${largeur}%` }} /></span>
 }
 
-export function Indicateur({ titre, valeur, icone: Icone, children }: { titre: string; valeur: string; icone: LucideIcon; children: ReactNode }) {
+export function Indicateur({ titre, valeur, children }: { titre: string; valeur: string; children: ReactNode }) {
   return (
-    <div className="carte indicateur">
-      <p>{titre}<span><Icone size={16} /></span></p>
+    <div className="indicateur">
+      <p>{titre}</p>
       <strong>{valeur}</strong>
       <div className="discret">{children}</div>
     </div>

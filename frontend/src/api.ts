@@ -4,7 +4,6 @@ export type EtatMachine = 'EN_SERVICE' | 'REVISION' | 'EN_PANNE'
 
 export interface Profil { login: string; nom: string; role: Role; matricule: string | null; numAtelier: string | null }
 export interface Session { jeton: string; utilisateur: Profil }
-export interface Synthese { ateliers: number; lignes: number; lignesActives: number; machines: number }
 export interface Atelier {
   numAtelier: string; libelle: string; matriculeResponsable: string; nomResponsable: string
   nbLignes: number; nbLignesActives: number; nbMachines: number

@@ -1,10 +1,12 @@
-import { Boxes, CalendarClock, Clock, Pencil, Plus, Wrench } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { Pencil, Plus } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { api, type ChoixMaintenance, type Maintenance, type PageMaintenances as Resultat, type Profil, type SyntheseMaintenances } from '../api'
 import { EnTete } from '../composants/Cadre'
-import { aujourdhui, dateFr, duree, Indicateur, nb, nombre, Pagination, Puce } from '../composants/Commun'
+import { aujourdhui, Chargement, dateFr, duree, Indicateur, nombre, Pagination, Puce } from '../composants/Commun'
 import { Formulaire, type Champ } from '../composants/Formulaire'
 import { STATUT_MAINTENANCE } from '../etats'
+import { useGeste } from '../modules'
 
 /** Valeurs du formulaire → corps attendu par l'API. */
 const corps = ({ matricules, pieces, ...v }: Record<string, string>) => ({
@@ -17,14 +19,14 @@ const corps = ({ matricules, pieces, ...v }: Record<string, string>) => ({
 })
 
 export function PageMaintenances({ profil }: { profil: Profil }) {
+  const [parametres] = useSearchParams()
   const [reference, setReference] = useState<{ synthese: SyntheseMaintenances; choix: ChoixMaintenance } | null>(null)
   const [resultat, setResultat] = useState<Resultat | null>(null)
-  const [filtre, setFiltre] = useState({ machine: '', page: 0 })
-  const [saisie, setSaisie] = useState<Maintenance | null>(null)
-  const [enregistree, setEnregistree] = useState<string | null>(null)
+  const [filtre, setFiltre] = useState({ machine: parametres.get('machine') ?? '', page: 0 })
+  const [machine, setMachine] = useState<string>()
+  const [saisie, setSaisie] = useState<Maintenance | 'nouvelle' | null>(null)
   const [erreur, setErreur] = useState<string | null>(null)
   const [version, setVersion] = useState(0)
-  const panneau = useRef<HTMLElement>(null)
 
   const operateur = profil.role === 'OPERATEUR'
 
@@ -53,6 +55,8 @@ export function PageMaintenances({ profil }: { profil: Profil }) {
     return () => { actif = false }
   }, [filtre, version])
 
+  useGeste(!!reference, contexte => { setMachine(contexte.machine); setSaisie('nouvelle') })
+
   async function enregistrer(chemin: string, methode: string, donnees?: unknown) {
     await api(chemin, methode, donnees)
     setSaisie(null)
@@ -61,20 +65,21 @@ export function PageMaintenances({ profil }: { profil: Profil }) {
 
   async function creer(valeurs: Record<string, string>) {
     const { idMaintenance } = await api<{ idMaintenance: string }>('/maintenances', 'POST', corps(valeurs))
-    setEnregistree(idMaintenance)
     setFiltre({ machine: '', page: 0 })
+    setSaisie(null)
     setVersion(v => v + 1)
+    return `Maintenance ${idMaintenance} enregistrée`
   }
 
-  const titre = 'Gestion des maintenances'
+  const titre = 'Maintenances'
   if (!reference || !resultat) {
     return (
       <>
-        <EnTete fil="Opérations" titre={titre} />
+        <EnTete titre={titre} />
         <div className="contenu">{erreur
           ? <p className="alerte" role="alert">{erreur}{' '}
               <button className="lien" onClick={() => setVersion(v => v + 1)}>Réessayer</button></p>
-          : <p className="vide">Chargement…</p>}</div>
+          : <Chargement />}</div>
       </>
     )
   }
@@ -99,28 +104,20 @@ export function PageMaintenances({ profil }: { profil: Profil }) {
 
   return (
     <>
-      <EnTete fil="Opérations" titre={titre}>
-        <button className="bouton" onClick={() => {
-          panneau.current?.scrollIntoView({ block: 'nearest' })
-          panneau.current?.querySelector('select')?.focus()
-        }}><Plus size={16} />Nouvelle maintenance</button>
+      <EnTete titre={titre}>
+        <button className="bouton" disabled={!autorisees.length} title={autorisees.length ? undefined : 'Aucune machine sur laquelle intervenir'}
+          onClick={() => { setMachine(undefined); setSaisie('nouvelle') }}><Plus size={16} />Nouvelle maintenance</button>
       </EnTete>
       <div className="contenu">
         {erreur && <p className="alerte" role="alert">{erreur}</p>}
         <div className="indicateurs">
-          <Indicateur titre="Interventions (mois)" valeur={nb(synthese.interventions, 'intervention')} icone={Wrench}>
-            <span className="puce mauve">{synthese.enCours}</span> en cours</Indicateur>
-          <Indicateur titre="Temps de maintenance (mois)" valeur={duree(synthese.minutes)} icone={Clock}>
-            {synthese.interventions
-              ? <><span className="puce bleu">{duree(Math.round(synthese.minutes / synthese.interventions))}</span> en moyenne</>
-              : 'Aucune intervention ce mois-ci'}</Indicateur>
-          <Indicateur titre="Maintenances planifiées" valeur={nombre(synthese.planifiees)} icone={CalendarClock}>
-            <span className="puce bleu">à venir</span></Indicateur>
-          <Indicateur titre="Pièces consommées (mois)" valeur={nb(synthese.piecesConsommees, 'pièce')} icone={Boxes}>
-            <span className="puce orange">sorties du stock</span></Indicateur>
+          <Indicateur titre="Interventions ce mois" valeur={nombre(synthese.interventions)}>{synthese.enCours} en cours</Indicateur>
+          <Indicateur titre="Temps passé ce mois" valeur={duree(synthese.minutes)}>
+            {synthese.interventions ? `${duree(Math.round(synthese.minutes / synthese.interventions))} en moyenne` : 'aucune intervention'}</Indicateur>
+          <Indicateur titre="Planifiées" valeur={nombre(synthese.planifiees)}>à venir</Indicateur>
+          <Indicateur titre="Pièces consommées ce mois" valeur={nombre(synthese.piecesConsommees)}>sorties du stock</Indicateur>
         </div>
 
-        <div className="colonnes formulaire-droite">
           <section className="carte">
             <div className="titre-carte">
               <h2>Historique des maintenances ({nombre(resultat.total)})</h2>
@@ -130,12 +127,10 @@ export function PageMaintenances({ profil }: { profil: Profil }) {
                 {choix.machines.map(m => <option key={m.idMachine} value={m.idMachine}>{m.idMachine} • {m.designation}</option>)}
               </select>
             </div>
-            <p className="regle"><strong>Règle RG06</strong>
-              Un ou plusieurs opérateurs interviennent sur une machine et notent la date, l'heure, la durée et les pièces consommées.</p>
             {!resultat.maintenances.length
               ? <p className="vide">Aucune maintenance enregistrée{filtre.machine && ' sur cette machine'}.</p>
               : <div className="defilement"><table>
-                  <thead><tr><th>N° maint.</th><th>Machine</th><th>Intervenants</th><th>Pièces</th><th>Durée</th><th>Statut</th>
+                  <thead><tr><th>N° maint.</th><th>Machine</th><th>Intervenants</th><th>Pièces</th><th className="nombre">Durée</th><th>Statut</th>
                     <th><span className="lecteur">Actions</span></th></tr></thead>
                   <tbody>{resultat.maintenances.map(m => (
                     <tr key={m.idMaintenance}>
@@ -154,23 +149,19 @@ export function PageMaintenances({ profil }: { profil: Profil }) {
             <Pagination page={resultat.page} pages={resultat.pages} aller={page => setFiltre(f => ({ ...f, page }))} />
           </section>
 
-          <section className="carte" ref={panneau}>
-            {enregistree && <p className="regle succes" role="status">Maintenance {enregistree} enregistrée.</p>}
-            {!autorisees.length
-              ? <><h2>Enregistrer une maintenance</h2><p className="vide">Aucune machine sur laquelle intervenir.</p></>
-              : <Formulaire key={enregistree} titre="Enregistrer une maintenance"
-                  regle="Une date à venir planifie l'intervention : les pièces pourront être ajoutées ensuite."
-                  valider="Enregistrer la maintenance" onValider={creer}
-                  champs={[
-                    { nom: 'idMachine', libelle: 'Machine concernée',
-                      options: autorisees.map(m => ({ valeur: m.idMachine, texte: `${m.idMachine} • ${m.designation} (${m.numLigne})` })) },
-                    ...champs(),
-                  ]} />}
-          </section>
-        </div>
       </div>
 
-      {saisie && (
+      {saisie === 'nouvelle' && (
+        <Formulaire titre="Nouvelle maintenance"
+          regle="RG06 : un ou plusieurs opérateurs interviennent sur une machine. Une date à venir planifie l'intervention ; les pièces pourront être ajoutées ensuite."
+          valider="Enregistrer la maintenance" onFermer={() => setSaisie(null)} onValider={creer}
+          champs={[
+            { nom: 'idMachine', libelle: 'Machine concernée', valeur: machine,
+              options: autorisees.map(m => ({ valeur: m.idMachine, texte: `${m.idMachine} • ${m.designation} (${m.numLigne})` })) },
+            ...champs(),
+          ]} />
+      )}
+      {saisie && saisie !== 'nouvelle' && (
         <Formulaire titre={`${saisie.idMaintenance} — ${saisie.idMachine} ${saisie.designation}`}
           regle={`Corriger les pièces ${saisie.supprimable ? 'ou supprimer la maintenance ' : ''}réajuste le stock.`}
           valider="Enregistrer les modifications" onFermer={() => setSaisie(null)} champs={champs(saisie)}
