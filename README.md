@@ -10,6 +10,10 @@ Java 21 / Spring Boot · React / TypeScript · PostgreSQL 16
 
 ![Tableau de bord](docs/tableau-de-bord.png)
 
+![Ateliers et machines](docs/ateliers.png)
+
+![Pièces et nomenclature](docs/pieces.png)
+
 ## Avancement
 
 | Module | User stories | État |

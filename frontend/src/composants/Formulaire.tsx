@@ -32,11 +32,11 @@ interface Props {
   regle?: ReactNode
   champs: Champ[]
   valider: string
-  onValider(valeurs: Record<string, string>): Promise<void>
+  /** Peut renvoyer le message de confirmation à afficher. */
+  onValider(valeurs: Record<string, string>): Promise<string | void>
   /** Absent en création. */
   onSupprimer?(): Promise<void>
-  /** Absent : le formulaire est intégré à la page au lieu de s'ouvrir dans une fenêtre. */
-  onFermer?(): void
+  onFermer(): void
 }
 
 /** Une ligne par élément choisi, chacun avec sa quantité. Un champ caché porte la valeur du formulaire. */
@@ -71,7 +71,7 @@ function Quantites({ champ }: { champ: Champ }) {
   )
 }
 
-/** Fenêtre de saisie commune à tous les modules : erreurs par champ, suppression confirmée. */
+/** Volet de saisie commun à tous les modules : erreurs par champ, suppression confirmée. */
 export function Formulaire({ titre, regle, champs, valider, onValider, onSupprimer, onFermer }: Props) {
   const dialogue = useRef<HTMLDialogElement>(null)
   const id = useId()
@@ -80,19 +80,18 @@ export function Formulaire({ titre, regle, champs, valider, onValider, onSupprim
   const [confirmation, setConfirmation] = useState(false)
 
   useEffect(() => {
-    const d = dialogue.current
-    if (!d) return
+    const d = dialogue.current!
     d.showModal()
+    // showModal place sinon le curseur sur « Fermer ».
+    d.querySelector<HTMLElement>('.champ :is(input, select, textarea):enabled:not([type=hidden])')?.focus()
     return () => d.close()
   }, [])
 
-  async function executer(action: () => Promise<void>, succes: string) {
+  async function executer(action: () => Promise<string | void>, succes: string) {
     setEnCours(true)
     setErreur(null)
     try {
-      await action()
-      // Intégré à la page, le formulaire affiche déjà sa propre confirmation.
-      if (onFermer) notifier(succes)
+      notifier(await action() || succes)
     } catch (e) {
       setErreur(e instanceof ErreurApi ? e : new ErreurApi('Erreur inattendue.', 0))
       setConfirmation(false)
@@ -111,15 +110,17 @@ export function Formulaire({ titre, regle, champs, valider, onValider, onSupprim
     }))), onSupprimer ? 'Modifications enregistrées' : 'Enregistrement effectué')
   }
 
-  const formulaire = (
-      <form className="formulaire" aria-labelledby={id} onSubmit={soumettre}>
-        <h2 id={id}>{titre}</h2>
+  return (
+    <dialog ref={dialogue} className="volet" aria-labelledby={id} onCancel={e => { e.preventDefault(); if (!enCours) onFermer() }}>
+      <form aria-labelledby={id} onSubmit={soumettre}>
+        <header><h2 id={id}>{titre}</h2>
+          <button type="button" className="icone" aria-label="Fermer" title="Fermer" disabled={enCours} onClick={onFermer}><X size={17} /></button></header>
+        <div className="formulaire">
         {regle && <p className="regle">{regle}</p>}
-        {champs.map((c, i) => {
+        {champs.map(c => {
           const message = erreur?.champs[c.nom]
           const communs = {
             id: `${id}-${c.nom}`, name: c.nom, defaultValue: c.valeur ?? '', disabled: c.fige, required: !c.facultatif,
-            autoFocus: !!onFermer && i === champs.findIndex(x => !x.fige),
             'aria-invalid': message ? true : undefined,
             'aria-describedby': message || c.aide ? `${id}-${c.nom}-aide` : undefined,
           }
@@ -167,6 +168,7 @@ export function Formulaire({ titre, regle, champs, valider, onValider, onSupprim
           )
         })}
         {erreur && <p className="alerte" role="alert">{erreur.message}</p>}
+        </div>
         <div className="actions">
           {onSupprimer && (confirmation
             ? <button type="button" className="bouton danger" disabled={enCours} onClick={() => executer(onSupprimer, 'Suppression effectuée')}>
@@ -175,15 +177,10 @@ export function Formulaire({ titre, regle, champs, valider, onValider, onSupprim
             : <button type="button" className="bouton lien-danger" disabled={enCours}
                 onClick={() => setConfirmation(true)}>Supprimer</button>)}
           <span />
-          {onFermer && <button type="button" className="bouton clair" disabled={enCours} onClick={onFermer}>Annuler</button>}
+          <button type="button" className="bouton clair" disabled={enCours} onClick={onFermer}>Annuler</button>
           <button className="bouton" disabled={enCours}>{valider}</button>
         </div>
       </form>
-  )
-  if (!onFermer) return formulaire
-  return (
-    <dialog ref={dialogue} aria-labelledby={id} onCancel={e => { e.preventDefault(); if (!enCours) onFermer() }}>
-      {formulaire}
     </dialog>
   )
 }

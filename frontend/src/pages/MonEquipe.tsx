@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api, type MonEquipe, type Profil } from '../api'
 import { EnTete } from '../composants/Cadre'
-import { Avatar, Chargement, nb, Puce } from '../composants/Commun'
+import { Chargement, nb, Puce } from '../composants/Commun'
 import { ETAT_LIGNE } from '../etats'
 
 /** Figure 2 : consultation seule. Les équipes se gèrent dans « Personnel & Équipes », les lignes dans « Ateliers & Machines ». */
@@ -14,7 +14,7 @@ export function PageMonEquipe({ profil }: { profil: Profil }) {
   const responsable = equipe?.membres.find(m => m.matricule === equipe.matriculeResponsable)
   return (
     <>
-      <EnTete fil="Structure" titre="Mon équipe" />
+      <EnTete titre="Mon équipe" />
       <div className="contenu">
         {erreur && <p className="alerte" role="alert">{erreur}</p>}
         {!equipe && !erreur && <Chargement />}
@@ -23,8 +23,7 @@ export function PageMonEquipe({ profil }: { profil: Profil }) {
             <section className="carte">
               <div className="titre-carte"><h2>{equipe.numEquipe} • {equipe.libelle}</h2>
                 <span className="discret">{nb(equipe.membres.length, 'membre')}</span></div>
-              <p className="regle"><strong>Mon affectation</strong>
-                {responsable?.matricule === profil.matricule ? 'Vous êtes responsable de cette équipe.'
+              <p className="affectation">{responsable?.matricule === profil.matricule ? 'Vous êtes responsable de cette équipe.'
                   : responsable ? `${responsable.nom} dirige cette équipe, dont vous êtes membre.`
                     : "Vous êtes membre de cette équipe, qui n'a pas encore de responsable."}
                 {profil.numAtelier && ` Vous dirigez aussi l'atelier ${profil.numAtelier}.`}</p>
@@ -33,8 +32,8 @@ export function PageMonEquipe({ profil }: { profil: Profil }) {
                 <tbody>{equipe.membres.map(m => (
                   <tr key={m.matricule}>
                     <td><strong>{m.matricule}</strong></td>
-                    <td className="personne"><Avatar nom={m.nom} /> {m.nom}{m.matricule === profil.matricule && <span className="discret"> (vous)</span>}</td>
-                    <td>{m === responsable ? <Puce etat={['Responsable', 'mauve']} /> : 'Membre'}</td>
+                    <td className="personne">{m.nom}{m.matricule === profil.matricule && <span className="discret"> (vous)</span>}</td>
+                    <td>{m === responsable ? <Puce etat={['Responsable', 'bleu']} /> : 'Membre'}</td>
                   </tr>))}</tbody>
               </table></div>
             </section>

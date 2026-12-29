@@ -1,8 +1,8 @@
-import { KeyRound, Pencil, Plus, UserRound, Users } from 'lucide-react'
+import { KeyRound, Pencil, Plus } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { api, type Equipe, type Operateur } from '../api'
 import { EnTete } from '../composants/Cadre'
-import { Chargement, dateFr, Indicateur, nb, normaliser, Puce } from '../composants/Commun'
+import { Chargement, dateFr, Indicateur, nb, nombre, normaliser, Puce } from '../composants/Commun'
 import { Formulaire } from '../composants/Formulaire'
 
 type Saisie =
@@ -34,11 +34,11 @@ export function PagePersonnel() {
     setVersion(v => v + 1)
   }
 
-  const titre = 'Gestion du personnel & des équipes'
+  const titre = 'Personnel & Équipes'
   if (!donnees) {
     return (
       <>
-        <EnTete fil="Structure & RH" titre={titre} />
+        <EnTete titre={titre} />
         <div className="contenu">{erreur
           ? <p className="alerte" role="alert">{erreur}{' '}
               <button className="lien" onClick={() => setVersion(v => v + 1)}>Réessayer</button></p>
@@ -56,26 +56,24 @@ export function PagePersonnel() {
 
   return (
     <>
-      <EnTete fil="Structure & RH" titre={titre}>
+      <EnTete titre={titre}>
         <button className="bouton" disabled={!equipes.length} title={equipes.length ? undefined : "Créez d'abord une équipe"}
           onClick={() => setSaisie({ type: 'operateur' })}><Plus size={16} />Nouvel opérateur</button>
       </EnTete>
       <div className="contenu">
         {erreur && <p className="alerte" role="alert">{erreur}</p>}
         <div className="indicateurs">
-          <Indicateur titre="Équipes" valeur={nb(equipes.length, 'équipe')} icone={Users}>
-            <span className={`puce ${dirigees === equipes.length ? 'vert' : 'orange'}`}>{dirigees} / {equipes.length} avec responsable</span>
-          </Indicateur>
-          <Indicateur titre="Effectif" valeur={nb(operateurs.length, 'opérateur')} icone={UserRound}>
-            <span className="puce mauve">1 équipe par opérateur</span> RG03</Indicateur>
-          <Indicateur titre="Comptes d'accès" valeur={nb(comptes, 'compte')} icone={KeyRound}>
-            <span className="puce bleu">{operateurs.length - comptes} sans accès</span></Indicateur>
+          <Indicateur titre="Équipes" valeur={nombre(equipes.length)}>
+            {dirigees === equipes.length ? 'toutes avec un responsable'
+              : <span className="puce orange">{equipes.length - dirigees} sans responsable</span>}</Indicateur>
+          <Indicateur titre="Opérateurs" valeur={nombre(operateurs.length)}>une seule équipe chacun</Indicateur>
+          <Indicateur titre="Comptes d'accès" valeur={nombre(comptes)}>{operateurs.length - comptes} sans accès</Indicateur>
         </div>
 
         <div className="colonnes">
-          <section className="carte">
+          <section className="carte liste">
             <div className="titre-carte"><h2>Équipes</h2>
-              <button className="bouton doux" onClick={() => setSaisie({ type: 'equipe' })}><Plus size={15} />Nouvelle équipe</button></div>
+              <button className="bouton clair" onClick={() => setSaisie({ type: 'equipe' })}>Nouvelle équipe</button></div>
             <div className="pile">
               <button className="choix" aria-pressed={!equipe} onClick={() => setChoix(null)}>
                 <strong>Toutes les équipes</strong>
@@ -83,23 +81,20 @@ export function PagePersonnel() {
               </button>
               {equipes.map(e => (
                 <button key={e.numEquipe} className="choix" aria-pressed={e === equipe} onClick={() => setChoix(e.numEquipe)}>
-                  <strong>{e.numEquipe} • {e.libelle}</strong>
-                  {e.nomResponsable ? <span>Resp. : {e.nomResponsable}</span>
+                  <span className="ligne-haut"><strong>{e.libelle}</strong><span className="discret">{e.numEquipe}</span></span>
+                  {e.nomResponsable ? <span className="discret">{e.nomResponsable}</span>
                     : <span><Puce etat={['Responsable à désigner', 'orange']} /></span>}
                   <span className="discret">{nb(e.effectif, 'opérateur')}</span>
                 </button>
               ))}
             </div>
-            <p className="regle mauve"><strong>Règle RG03 — Équipe unique</strong>
-              Un opérateur appartient à une seule équipe, dirigée par un seul responsable.</p>
           </section>
 
           <section className="carte">
             <div className="titre-carte">
               <div><h2>{equipe ? `${equipe.numEquipe} ${equipe.libelle}` : 'Tous les opérateurs'} ({affiches.length})</h2>
                 {equipe && <p className="discret">Responsable : {equipe.nomResponsable ?? 'à désigner'}</p>}</div>
-              {equipe && <button className="bouton doux" onClick={() => setSaisie({ type: 'equipe', equipe })}>
-                <Pencil size={14} />Modifier l'équipe</button>}
+              {equipe && <button className="bouton clair" onClick={() => setSaisie({ type: 'equipe', equipe })}>Modifier l'équipe</button>}
               <input className="filtre" type="search" placeholder="Nom, matricule…" aria-label="Rechercher un opérateur"
                 value={recherche} onChange={e => setRecherche(e.target.value)} />
             </div>
@@ -113,8 +108,8 @@ export function PagePersonnel() {
                       <td><strong>{o.matricule}</strong></td>
                       <td>{nomComplet(o)}
                         {(o.atelierDirige || o.equipeDirigee) && <div className="puces">
-                          {o.atelierDirige && <span className="puce bleu">Resp. {o.atelierDirige}</span>}
-                          {o.equipeDirigee && <span className="puce mauve">Chef {o.equipeDirigee}</span>}</div>}</td>
+                          {o.atelierDirige && <span className="discret">Dirige {o.atelierDirige}</span>}
+                          {o.equipeDirigee && <span className="discret">Chef {o.equipeDirigee}</span>}</div>}</td>
                       <td className="bleu">{o.numEquipe}</td>
                       <td>{dateFr(o.dateEntree)}</td>
                       <td>{o.login ?? <Puce etat={['Aucun', 'gris']} />}</td>

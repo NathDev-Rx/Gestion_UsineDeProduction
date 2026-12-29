@@ -1,8 +1,7 @@
-import { ArrowRight, Eye, EyeOff } from 'lucide-react'
+import { Eye, EyeOff } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { api, type Role, type Synthese } from '../api'
-import { Marque } from '../composants/Cadre'
-import { Usine } from '../composants/Usine'
+import { Logo, Marque } from '../composants/Cadre'
 import { useSession } from '../session'
 
 const PROFILS: { role: Role; court: string; espace: string; acces: string }[] = [
@@ -41,27 +40,21 @@ export function PageConnexion() {
   return (
     <div className="connexion">
       <section className="vitrine">
-        <Usine />
         <Marque />
-        <div className="accroche">
-          <h1>Pilotez votre usine industrielle avec rigueur et traçabilité</h1>
-          <p>Accès sécurisé par profil métier : supervisez ateliers, lignes de fabrication, lots de production,
-            incidents, maintenances et stocks de pièces détachées.</p>
-        </div>
+        <Logo taille={640} />
         {synthese && (
           <dl>
-            <div><dt>Ateliers</dt><dd>{synthese.ateliers}</dd></div>
-            <div><dt>Lignes de fab.</dt><dd>{synthese.lignes}</dd></div>
-            <div><dt>Machines suivies</dt><dd>{synthese.machines}</dd></div>
+            <div><dt>ateliers</dt><dd>{synthese.ateliers}</dd></div>
+            <div><dt>lignes</dt><dd>{synthese.lignes}</dd></div>
+            <div><dt>machines</dt><dd>{synthese.machines}</dd></div>
           </dl>
         )}
       </section>
       <main>
-        <form className="carte" onSubmit={soumettre}>
-          <h2>Connexion à FabriCore</h2>
-          <p className="discret">Sélectionnez votre profil et saisissez vos identifiants d'accès.</p>
+        <form onSubmit={soumettre}>
+          <h1>Connexion</h1>
           <fieldset>
-            <legend>Profil de session (accès filtré par rôle)</legend>
+            <legend>Profil</legend>
             <div className="segments">
               {PROFILS.map(p => (
                 <label key={p.role}>
@@ -73,11 +66,11 @@ export function PageConnexion() {
             <p className="discret">{choisi.acces}</p>
           </fieldset>
           <div className="champ">
-            <label htmlFor="login">Identifiant (login)</label>
+            <label htmlFor="login">Identifiant</label>
             <input id="login" name="login" required autoFocus autoComplete="username" />
           </div>
           <div className="champ">
-            <label htmlFor="mdp">Mot de passe (mdp)</label>
+            <label htmlFor="mdp">Mot de passe</label>
             <div className="secret">
               <input id="mdp" name="mdp" type={visible ? 'text' : 'password'} required autoComplete="current-password" />
               <button type="button" className="icone" onClick={() => setVisible(v => !v)}
@@ -93,9 +86,8 @@ export function PageConnexion() {
           {erreur && <p className="alerte" role="alert">{erreur}</p>}
           <button className="bouton large" disabled={enCours}>
             {enCours ? 'Connexion…' : `Se connecter à l'espace ${choisi.espace}`}
-            {!enCours && <ArrowRight size={17} />}
           </button>
-          <p className="discret signature">ESATIC • AGL • Licence 3 DASI</p>
+          <p className="discret signature">ESATIC, Licence 3 DASI</p>
         </form>
       </main>
     </div>
