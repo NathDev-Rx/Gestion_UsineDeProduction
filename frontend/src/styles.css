@@ -51,6 +51,17 @@ strong { font-weight: 600; }
 .puce.orange i { background: #dd8a1c; }
 .puce.bleu { --etat: var(--bleu); }
 .puce.gris { --etat: #9298a3; }
+.choix-etat { position: relative; display: inline-flex; align-items: center; gap: .3rem; margin: -3px -8px; padding: 3px 8px; border-radius: 5px; }
+.choix-etat > svg { color: var(--gris); opacity: 0; }
+.choix-etat select { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+.choix-etat:hover { background: #e4e7eb; }
+.choix-etat:has(:focus-visible) { outline: 2px solid var(--bleu); }
+.choix-etat:hover > svg, .choix-etat:has(:focus-visible) > svg { opacity: 1; }
+@media (hover: none) { .choix-etat > svg { opacity: 1; } }
+/* Une case par machine de l'atelier. */
+.parc { display: inline-flex; gap: 2px; margin-left: .6rem; }
+.parc i { width: 4px; height: 11px; background: #aab3c5; }
+.parc .arret { background: var(--rouge); }
 .jauge { display: block; height: 3px; margin-top: 4px; background: var(--trait); }
 .jauge i { display: block; height: 100%; background: var(--vert); }
 .jauge.orange i { background: #dd8a1c; }

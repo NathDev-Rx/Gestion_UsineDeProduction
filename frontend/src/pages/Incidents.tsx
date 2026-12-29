@@ -2,8 +2,9 @@ import { Pencil, Plus } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { api, type Incident, type LotChoix, type PageIncidents as Resultat, type Profil, type SyntheseIncidents, type TypeIncident } from '../api'
 import { EnTete } from '../composants/Cadre'
-import { Chargement, dateFr, duree, Indicateur, nombre, Pagination, Puce } from '../composants/Commun'
+import { Chargement, ChoixEtat, dateFr, duree, Indicateur, nombre, Pagination, Puce } from '../composants/Commun'
 import { Formulaire, type Champ } from '../composants/Formulaire'
+import { notifier } from '../composants/Notification'
 import { STATUT_INCIDENT } from '../etats'
 
 /** Objectif d'arrêt moyen par incident affiché sur la maquette, en minutes. */
@@ -50,6 +51,16 @@ export function PageIncidents({ profil }: { profil: Profil }) {
     await api(chemin, methode, corps)
     setSaisie(null)
     setVersion(v => v + 1)
+  }
+
+  async function changerStatut(i: Incident, statut: Incident['statut']) {
+    try {
+      await enregistrer(`/incidents/${i.numIncident}`, 'PUT',
+        { codeType: i.codeType, tempsArret: i.tempsArret, observations: i.observations ?? '', statut })
+      notifier(`${i.numIncident} : ${STATUT_INCIDENT[statut][0]}`)
+    } catch (e) {
+      setErreur((e as Error).message)
+    }
   }
 
   async function declarer(valeurs: Record<string, string>) {
@@ -133,7 +144,10 @@ export function PageIncidents({ profil }: { profil: Profil }) {
                         <td>{i.libelleType}{i.observations && <div className="discret">{i.observations}</div>}</td>
                         <td className="nombre">{duree(i.tempsArret)}</td>
                         <td>{i.nomDeclarant}<div className="discret">{i.matricule}</div></td>
-                        <td><Puce etat={STATUT_INCIDENT[i.statut]} /></td>
+                        <td>{responsable && i.modifiable
+                          ? <ChoixEtat libelle={`Statut de ${i.numIncident}`} etat={i.statut} etats={STATUT_INCIDENT}
+                              changer={statut => changerStatut(i, statut)} />
+                          : <Puce etat={STATUT_INCIDENT[i.statut]} />}</td>
                         {responsable && <td className="fin">{i.modifiable && <button className="icone" title="Suivre ou modifier"
                           aria-label={`Modifier ${i.numIncident}`} onClick={() => setSaisie({ type: 'incident', incident: i })}><Pencil size={15} /></button>}</td>}
                       </tr>))}</tbody>

@@ -3,8 +3,9 @@ import { useCallback, useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { api, type Atelier, type Ligne, type Machine, type Profil, type ResponsablePossible } from '../api'
 import { EnTete } from '../composants/Cadre'
-import { Chargement, dateFr, Indicateur, nb, nombre, Puce } from '../composants/Commun'
+import { Chargement, ChoixEtat, dateFr, Indicateur, nb, nombre, Puce } from '../composants/Commun'
 import { Formulaire } from '../composants/Formulaire'
+import { notifier } from '../composants/Notification'
 import { ETAT_LIGNE, ETAT_MACHINE } from '../etats'
 
 const options = (etats: Record<string, [string, string]>) =>
@@ -68,6 +69,16 @@ export function PageAteliers({ profil }: { profil: Profil }) {
     await api(chemin, methode, corps)
     setSaisie(null)
     setVersion(v => v + 1)
+  }
+
+  async function changerEtat(chemin: string, corps: unknown, message: string) {
+    try {
+      await enregistrer(chemin, 'PUT', corps)
+      setErreur(null)
+      notifier(message)
+    } catch (e) {
+      setErreur((e as Error).message)
+    }
   }
 
   if (!ateliers) {
@@ -136,7 +147,10 @@ export function PageAteliers({ profil }: { profil: Profil }) {
                             <th scope="rowgroup">{l.numLigne}</th>
                             <td><strong>{l.libelle}</strong></td>
                             <td className="discret">{nb(l.nbOperateurs, 'opérateur')}, {nb(machines.length, 'machine')}</td>
-                            <td><Puce etat={ETAT_LIGNE[l.etat]} /></td>
+                            <td>{!dirige ? <Puce etat={ETAT_LIGNE[l.etat]} />
+                              : <ChoixEtat libelle={`État de ${l.numLigne}`} etat={l.etat} etats={ETAT_LIGNE}
+                                  changer={etat => changerEtat(`/lignes/${l.numLigne}`, { libelle: l.libelle, nbOperateurs: l.nbOperateurs, etat },
+                                    `${l.numLigne} : ${ETAT_LIGNE[etat][0]}`)} />}</td>
                             {dirige && <td className="fin">
                               <button className="icone" title="Rattacher une machine" aria-label={`Rattacher une machine à ${l.numLigne}`}
                                 onClick={() => setSaisie({ type: 'machine', ligne: l })}><Plus size={16} /></button>
@@ -147,7 +161,10 @@ export function PageAteliers({ profil }: { profil: Profil }) {
                             <tr key={m.idMachine}>
                               <td>{m.idMachine}</td><td>{m.designation}</td>
                               <td>{m.derniereMaintenance ? dateFr(m.derniereMaintenance) : <span className="discret">Aucune</span>}</td>
-                              <td><Puce etat={ETAT_MACHINE[m.etat]} /></td>
+                              <td>{!dirige ? <Puce etat={ETAT_MACHINE[m.etat]} />
+                                : <ChoixEtat libelle={`État de ${m.idMachine}`} etat={m.etat} etats={ETAT_MACHINE}
+                                    changer={etat => changerEtat(`/machines/${m.idMachine}`, { designation: m.designation, numLigne: m.numLigne, etat },
+                                      `${m.idMachine} : ${ETAT_MACHINE[etat][0]}`)} />}</td>
                               {dirige && <td className="fin"><button className="icone" title="Modifier" aria-label={`Modifier ${m.idMachine}`}
                                 onClick={() => setSaisie({ type: 'machine', ligne: l, machine: m })}><Pencil size={15} /></button></td>}
                             </tr>))}

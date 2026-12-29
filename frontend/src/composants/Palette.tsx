@@ -11,7 +11,9 @@ interface Resultat { groupe: string; code: string; nom: string; vers: string }
 export function Palette({ profil, fermer }: { profil: Profil; fermer(): void }) {
   const dialogue = useRef<HTMLDialogElement>(null)
   const naviguer = useNavigate()
-  const [fiches, setFiches] = useState<Resultat[]>([])
+  const [fiches, setFiches] = useState<Resultat[] | null>(null)
+  /** Entrée pressée avant l'arrivée des fiches : le premier résultat s'ouvrira dès qu'il est là. */
+  const attente = useRef(false)
   const modules = modulesDe(profil.role)
 
   useEffect(() => {
@@ -33,6 +35,10 @@ export function Palette({ profil, fermer }: { profil: Profil; fermer(): void }) 
     return () => { actif = false }
   }, [profil.role])
 
+  useEffect(() => {
+    if (fiches && attente.current) dialogue.current?.querySelector<HTMLElement>('[cmdk-item]')?.click()
+  }, [fiches])
+
   function aller(vers: string) {
     fermer()
     naviguer(vers)
@@ -43,15 +49,16 @@ export function Palette({ profil, fermer }: { profil: Profil; fermer(): void }) 
       onCancel={e => { e.preventDefault(); fermer() }}
       onClick={e => { if (e.target === dialogue.current) fermer() }}>
       <Command label="Rechercher" loop
+        onKeyDown={e => { attente.current = e.key === 'Enter' && !fiches && !dialogue.current!.querySelector('[cmdk-item]') }}
         filter={(valeur, texte) => normaliser(texte).split(/\s+/).every(m => normaliser(valeur).includes(m)) ? 1 : 0}>
         <Command.Input autoFocus placeholder="Module, atelier, pièce, fournisseur…" />
         <Command.List>
-          <Command.Empty>Aucun résultat.</Command.Empty>
+          <Command.Empty>{fiches ? 'Aucun résultat.' : 'Chargement…'}</Command.Empty>
           <Command.Group heading="Aller à">
             {modules.map(({ chemin, nom, icone: Icone }) => (
               <Command.Item key={chemin} value={nom} onSelect={() => aller(chemin)}><Icone size={15} strokeWidth={1.75} />{nom}</Command.Item>))}
           </Command.Group>
-          {[...new Set(fiches.map(f => f.groupe))].map(groupe => (
+          {fiches && [...new Set(fiches.map(f => f.groupe))].map(groupe => (
             <Command.Group key={groupe} heading={groupe}>
               {fiches.filter(f => f.groupe === groupe).map(f => (
                 <Command.Item key={f.code} value={`${f.code} ${f.nom}`} onSelect={() => aller(f.vers)}><b>{f.code}</b>{f.nom}</Command.Item>))}

@@ -93,7 +93,9 @@ export function PageTableauDeBord({ profil }: { profil: Profil }) {
           </Indicateur>
           <Indicateur titre="Machines disponibles"
             valeur={machines.total ? `${(machines.enService / machines.total * 100).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} %` : '—'}>
-            {machines.enService} sur {machines.total}</Indicateur>
+            {machines.enService} sur {machines.total}
+            <span className="parc" aria-hidden="true">{Array.from({ length: machines.total }, (_, i) =>
+              <i key={i} className={i < machines.enService ? undefined : 'arret'} />)}</span></Indicateur>
           <Indicateur titre="Arrêts aujourd'hui" valeur={duree(jour.minutesArret)}>
             {jour.incidents ? <span className="puce rouge">{nb(jour.incidents, 'incident')}</span> : 'aucun incident'}</Indicateur>
           <Indicateur titre="Stock de pièces" valeur={fcfa(pieces.reduce((s, p) => s + p.prixUnitaireHT * p.qteStock, 0))}>
