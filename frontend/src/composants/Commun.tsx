@@ -6,6 +6,19 @@ export const nb = (n: number, mot: string) => `${n} ${mot}${n > 1 ? 's' : ''}`
 /** Espace insécable normale : l'espace fine de fr-FR se voit à peine dans cette police. */
 export const nombre = (n: number) => n.toLocaleString('fr-FR').replace(/\u202f/g, '\u00a0')
 
+export const fcfa = (n: number) => `${nombre(n)} FCFA`
+
+/** Recherche insensible à la casse et aux accents. */
+export const normaliser = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+
+/** Niveau d'alerte d'une pièce par rapport à son seuil, null si le stock est suffisant. */
+export function alerteStock({ qteStock, seuilAlerte }: { qteStock: number; seuilAlerte: number }): [string, string] | null {
+  if (qteStock >= seuilAlerte) return null
+  const part = qteStock / seuilAlerte
+  return part === 0 ? ['Rupture', 'rouge'] : part <= 0.25 ? ['Critique', 'rouge']
+    : part < 0.5 ? ['Stock bas', 'orange'] : ['À réappro.', 'orange']
+}
+
 /** « 2026-01-05 » → « 05/01/2026 », sans passer par Date (décalage de fuseau). */
 export const dateFr = (iso: string) => iso.split('-').reverse().join('/')
 

@@ -2,14 +2,13 @@ import { CalendarCheck, Layers, Package, Pencil, Plus } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { api, type ChoixLot, type Lot, type PageLots, type Produit, type Profil, type SyntheseLots } from '../api'
 import { EnTete } from '../composants/Cadre'
-import { dateFr, Indicateur, nb, nombre, Pagination, Puce } from '../composants/Commun'
+import { dateFr, fcfa, Indicateur, nb, nombre, Pagination, Puce } from '../composants/Commun'
 import { Formulaire } from '../composants/Formulaire'
 
 type Saisie =
   | { type: 'produit'; produit?: Produit }
   | { type: 'lot'; lot?: Lot; choix: ChoixLot }
 
-const fcfa = (n: number) => `${nombre(n)} FCFA`
 /** Date locale du poste au format des champs date (toISOString donnerait la date UTC). */
 const aujourdhui = () => new Date().toLocaleDateString('sv-SE')
 

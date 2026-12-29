@@ -44,6 +44,12 @@ export interface PageIncidents { incidents: Incident[]; page: number; pages: num
 export interface LotChoix { idLot: string; numLigne: string; refProduit: string; designation: string }
 export interface SyntheseIncidents { incidents: number; incidentsPrecedents: number; tempsArret: number }
 
+export interface Piece {
+  refPiece: string; libelle: string; prixUnitaireHT: number; qteStock: number; seuilAlerte: number; nbComposants: number
+}
+export interface LienPiece { refPiece: string; libelle: string; prixUnitaireHT: number; quantite: number }
+export interface NomenclaturePiece { composants: LienPiece[]; utilisations: LienPiece[] }
+
 export class ErreurApi extends Error {
   constructor(message: string, readonly statut: number, readonly champs: Record<string, string> = {}) {
     super(message)

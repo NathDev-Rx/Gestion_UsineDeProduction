@@ -2,7 +2,7 @@ import { KeyRound, Pencil, Plus, UserRound, Users } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { api, type Equipe, type Operateur } from '../api'
 import { EnTete } from '../composants/Cadre'
-import { dateFr, Indicateur, nb, Puce } from '../composants/Commun'
+import { dateFr, Indicateur, nb, normaliser, Puce } from '../composants/Commun'
 import { Formulaire } from '../composants/Formulaire'
 
 type Saisie =
@@ -11,8 +11,6 @@ type Saisie =
   | { type: 'compte'; operateur: Operateur }
 
 const nomComplet = (o: Operateur) => `${o.nom} ${o.prenom}`
-/** Recherche insensible à la casse et aux accents. */
-const normaliser = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 export function PagePersonnel() {
   const [donnees, setDonnees] = useState<{ equipes: Equipe[]; operateurs: Operateur[] } | null>(null)
   const [choix, setChoix] = useState<string | null>(null)

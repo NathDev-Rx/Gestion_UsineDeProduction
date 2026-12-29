@@ -140,6 +140,20 @@ td.fin { text-align: right; padding-block: .3rem; }
 .type.bleu { background: var(--bleu-pale); color: var(--bleu); }
 .type.mauve { background: #f6eaf3; color: #873d72; }
 
+.liste-defilante { max-height: 640px; overflow-y: auto; }
+.outils { display: grid; gap: .6rem; margin-bottom: .8rem; }
+.outils .filtre { width: 100%; }
+.outils label { display: flex; align-items: center; gap: .5rem; font-size: .9rem; }
+.outils input[type=checkbox] { accent-color: var(--marine); }
+.jauge { height: 5px; border-radius: 99px; background: #dfe5ee; overflow: hidden; }
+.jauge i { display: block; height: 100%; background: currentColor; }
+.jauge.orange { color: #d28a26; }
+.jauge.rouge { color: #d95763; }
+.jauge.vert { color: #2f9d74; }
+.fiche { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 1rem; }
+.fiche dt { color: var(--gris); font-size: .86rem; }
+.fiche dd { font-size: 1.15rem; font-weight: 650; }
+
 /* Connexion */
 .connexion { display: grid; grid-template-columns: 43fr 57fr; min-height: 100vh; }
 .vitrine { display: flex; flex-direction: column; justify-content: space-between; gap: 2rem; padding: 3rem; color: #c8d3df;

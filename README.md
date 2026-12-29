@@ -14,7 +14,7 @@ Java 21 / Spring Boot · React / TypeScript · PostgreSQL 16
 | Production & lots | US-05, US-06 | ✅ |
 | Incidents | US-07 | ✅ |
 | Maintenances | US-08 | à faire |
-| Pièces & nomenclature | US-09 | à faire |
+| Pièces & nomenclature | US-09 | ✅ |
 | Fournisseurs & achats | US-10 | à faire |
 | Tableau de bord | figure 18 | à faire |
 
@@ -100,10 +100,18 @@ Ne pas activer le profil `demo` : ses mots de passe sont publics.
 - Les indicateurs portent sur le mois en cours, comparé à la même période du mois précédent.
 - L'état d'une ligne reste géré à la main dans « Ateliers & Machines ».
 
+## Pièces et nomenclature
+
+- Le responsable d'atelier gère les pièces ; l'opérateur les consulte (figure 6).
+- Une pièce est en alerte quand son stock passe sous son seuil : « À réappro. », « Stock bas » (moins de 50 % du seuil), « Critique » (25 % ou moins), « Rupture » (0). Un seuil à 0 désactive l'alerte.
+- Une pièce peut en contenir d'autres sur plusieurs niveaux (RG07). Les boucles sont refusées.
+- Une pièce qui entre dans la composition d'une autre ne peut pas être supprimée.
+
 ## Compléments apportés au diagramme de classes
 
 - `LigneFabrication.libelle`, `LigneFabrication.etat` et `Machine.etat` : présents sur les maquettes, absents du diagramme.
 - `LotProduction.quantite` : indispensable à la mise à jour du stock.
 - `Incident` : statut, observations, date de déclaration et déclarant, présents sur la maquette.
+- `Piece.seuilAlerte` : nécessaire aux alertes de stock de la maquette 02.
 - Classe `Utilisateur` (login, mot de passe haché, administrateur ou non, opérateur lié) : nécessaire à US-01.
 - Un atelier, une ligne ou une équipe peut être créé vide (le diagramme indique `1..*`), puisqu'on saisit le parent avant ses éléments. Une équipe sans membre n'a donc pas encore de responsable.

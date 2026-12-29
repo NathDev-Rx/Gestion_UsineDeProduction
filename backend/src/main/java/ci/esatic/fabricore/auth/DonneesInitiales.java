@@ -58,6 +58,9 @@ class DonneesInitiales implements ApplicationRunner {
             if (estVide("type_incident")) {
                 executer("03-incidents.sql");
             }
+            if (estVide("piece")) {
+                executer("04-pieces.sql");
+            }
         } else if (vierge && !adminLogin.isBlank() && !adminMotDePasse.isBlank()) {
             creer(adminLogin, adminMotDePasse, true, null);
         }

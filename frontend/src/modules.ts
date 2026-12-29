@@ -5,7 +5,7 @@ const A: Role = 'ADMIN', R: Role = 'RESPONSABLE_ATELIER', O: Role = 'OPERATEUR'
 
 interface Module { chemin: string; nom: string; groupe: string; icone: LucideIcon; roles: Role[]; prevu: string | null }
 
-/** Droits d'accès : tableau des acteurs, §3.2 du rapport. `prevu` disparaît quand le module est livré. */
+/** Droits d'accès : tableau des acteurs, §3.2 du rapport (Pièces en lecture pour l'opérateur : figure 6). `prevu` disparaît quand le module est livré. */
 export const MODULES: Module[] = [
   { chemin: '/tableau-de-bord', nom: 'Tableau de bord', groupe: 'Pilotage', icone: LayoutDashboard, roles: [R], prevu: 'après les modules opérationnels' },
   { chemin: '/ateliers', nom: 'Ateliers & Machines', groupe: 'Structure & RH', icone: Factory, roles: [A, R], prevu: null },
@@ -13,7 +13,7 @@ export const MODULES: Module[] = [
   { chemin: '/production', nom: 'Production & Lots', groupe: 'Opérations', icone: Layers, roles: [R, O], prevu: null },
   { chemin: '/incidents', nom: 'Incidents', groupe: 'Opérations', icone: TriangleAlert, roles: [R, O], prevu: null },
   { chemin: '/maintenances', nom: 'Maintenances', groupe: 'Opérations', icone: Wrench, roles: [R, O], prevu: 'Sprint 3 (US-08)' },
-  { chemin: '/pieces', nom: 'Pièces & Stocks', groupe: 'Logistique', icone: Boxes, roles: [R], prevu: 'Sprint 3 (US-09)' },
+  { chemin: '/pieces', nom: 'Pièces & Stocks', groupe: 'Logistique', icone: Boxes, roles: [R, O], prevu: null },
   { chemin: '/fournisseurs', nom: 'Fournisseurs & Achats', groupe: 'Logistique', icone: Truck, roles: [A, R], prevu: 'Sprint 3 (US-10)' },
 ]
 
