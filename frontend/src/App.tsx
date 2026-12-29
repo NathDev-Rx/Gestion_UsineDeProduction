@@ -1,9 +1,18 @@
+import type { ComponentType } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
+import type { Profil } from './api'
 import { Cadre, EnTete } from './composants/Cadre'
 import { accueilDe, modulesDe } from './modules'
 import { PageAteliers } from './pages/Ateliers'
 import { PageConnexion } from './pages/Connexion'
+import { PagePersonnel } from './pages/Personnel'
 import { useSession } from './session'
+
+/** Écrans livrés ; les autres modules affichent leur sprint prévu. */
+const PAGES: Record<string, ComponentType<{ profil: Profil }>> = {
+  '/ateliers': PageAteliers,
+  '/personnel': PagePersonnel,
+}
 
 export function App() {
   const { profil } = useSession()
@@ -11,11 +20,12 @@ export function App() {
   return (
     <Routes>
       <Route element={<Cadre profil={profil} />}>
-        {modulesDe(profil.role).map(m => (
-          <Route key={m.chemin} path={m.chemin} element={m.prevu
-            ? <AVenir nom={m.nom} groupe={m.groupe} prevu={m.prevu} />
-            : <PageAteliers profil={profil} />} />
-        ))}
+        {modulesDe(profil.role).map(m => {
+          const Page = PAGES[m.chemin]
+          return <Route key={m.chemin} path={m.chemin} element={Page
+            ? <Page profil={profil} />
+            : <AVenir nom={m.nom} groupe={m.groupe} prevu={m.prevu ?? ''} />} />
+        })}
         <Route path="*" element={<Navigate to={accueilDe(profil.role)} replace />} />
       </Route>
     </Routes>

@@ -50,17 +50,18 @@ class DonneesInitiales implements ApplicationRunner {
             var script = new ResourceDatabasePopulator(new ClassPathResource("db/demo/01-ateliers.sql"));
             script.setSqlScriptEncoding("UTF-8");
             script.execute(source);
-            creer("admin@esatic.ci", MDP_DEMO, Role.ADMIN, null);
-            creer("kassamba.idriss@esatic.ci", MDP_DEMO, Role.RESPONSABLE_ATELIER, "OP-001");
-            creer("kone.moussa@esatic.ci", MDP_DEMO, Role.RESPONSABLE_ATELIER, "OP-002");
-            creer("kouadio.m@esatic.ci", MDP_DEMO, Role.OPERATEUR, "OP-012");
+            creer("admin@esatic.ci", MDP_DEMO, true, null);
+            creer("kassamba.idriss@esatic.ci", MDP_DEMO, false, "OP-001");
+            creer("kone.moussa@esatic.ci", MDP_DEMO, false, "OP-002");
+            creer("kouadio.m@esatic.ci", MDP_DEMO, false, "OP-012");
         } else if (!adminLogin.isBlank() && !adminMotDePasse.isBlank()) {
-            creer(adminLogin, adminMotDePasse, Role.ADMIN, null);
+            creer(adminLogin, adminMotDePasse, true, null);
         }
     }
 
-    private void creer(String login, String motDePasse, Role role, String matricule) {
-        utilisateurs.save(new Utilisateur(login.strip().toLowerCase(Locale.ROOT), encodeur.encode(motDePasse), role,
+    private void creer(String login, String motDePasse, boolean administrateur, String matricule) {
+        utilisateurs.save(new Utilisateur(login.strip().toLowerCase(Locale.ROOT), encodeur.encode(motDePasse),
+                administrateur,
                 matricule == null ? null : operateurs.getReferenceById(matricule)));
     }
 }

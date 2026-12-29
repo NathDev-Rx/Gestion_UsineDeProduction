@@ -15,6 +15,14 @@ export interface Ligne {
 export interface Machine { idMachine: string; designation: string; etat: EtatMachine; numLigne: string }
 export interface ResponsablePossible { matricule: string; nom: string }
 
+export interface Equipe {
+  numEquipe: string; libelle: string; matriculeResponsable: string | null; nomResponsable: string | null; effectif: number
+}
+export interface Operateur {
+  matricule: string; nom: string; prenom: string; dateEntree: string; numEquipe: string
+  equipeDirigee: string | null; atelierDirige: string | null; login: string | null
+}
+
 export class ErreurApi extends Error {
   constructor(message: string, readonly statut: number, readonly champs: Record<string, string> = {}) {
     super(message)

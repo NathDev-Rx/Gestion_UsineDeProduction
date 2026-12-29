@@ -1,7 +1,8 @@
-import { Factory, Layers, Pencil, Plus, Settings2, type LucideIcon } from 'lucide-react'
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { Factory, Layers, Pencil, Plus, Settings2 } from 'lucide-react'
+import { useCallback, useEffect, useState } from 'react'
 import { api, type Atelier, type EtatLigne, type EtatMachine, type Ligne, type Machine, type Profil, type ResponsablePossible } from '../api'
 import { EnTete } from '../composants/Cadre'
+import { Indicateur, nb, Puce } from '../composants/Commun'
 import { Formulaire } from '../composants/Formulaire'
 
 const ETAT_LIGNE: Record<EtatLigne, [string, string]> = {
@@ -12,11 +13,6 @@ const ETAT_MACHINE: Record<EtatMachine, [string, string]> = {
 }
 const options = (etats: Record<string, [string, string]>) =>
   Object.entries(etats).map(([valeur, [texte]]) => ({ valeur, texte }))
-const nb = (n: number, mot: string) => `${n} ${mot}${n > 1 ? 's' : ''}`
-
-function Puce({ etat: [texte, couleur] }: { etat: [string, string] }) {
-  return <span className={`puce ${couleur}`}><i />{texte}</span>
-}
 
 type Saisie =
   | { type: 'atelier'; atelier?: Atelier; responsables: ResponsablePossible[] }
@@ -249,15 +245,5 @@ export function PageAteliers({ profil }: { profil: Profil }) {
           onSupprimer={saisie.machine && (() => enregistrer(`/machines/${saisie.machine!.idMachine}`, 'DELETE'))} />
       )}
     </>
-  )
-}
-
-function Indicateur({ titre, valeur, icone: Icone, children }: { titre: string; valeur: string; icone: LucideIcon; children: ReactNode }) {
-  return (
-    <div className="carte indicateur">
-      <p>{titre}<span><Icone size={16} /></span></p>
-      <strong>{valeur}</strong>
-      <div className="discret">{children}</div>
-    </div>
   )
 }

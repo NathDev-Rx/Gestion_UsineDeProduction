@@ -19,8 +19,6 @@ import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
-import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
-import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.web.SecurityFilterChain;
 
 @Configuration
@@ -28,13 +26,7 @@ import org.springframework.security.web.SecurityFilterChain;
 class SecuriteConfig {
 
     @Bean
-    SecurityFilterChain filtres(HttpSecurity http) throws Exception {
-        var roles = new JwtGrantedAuthoritiesConverter();
-        roles.setAuthoritiesClaimName("role");
-        roles.setAuthorityPrefix("ROLE_");
-        var convertisseur = new JwtAuthenticationConverter();
-        convertisseur.setJwtGrantedAuthoritiesConverter(roles);
-
+    SecurityFilterChain filtres(HttpSecurity http, AuthService auth) throws Exception {
         return http
                 // Jeton envoyé dans l'en-tête Authorization, jamais en cookie : pas de risque CSRF.
                 .csrf(c -> c.disable())
@@ -44,7 +36,7 @@ class SecuriteConfig {
                         .requestMatchers(HttpMethod.GET, "/api/public/**").permitAll()
                         .requestMatchers("/error").permitAll()
                         .anyRequest().authenticated())
-                .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(convertisseur)))
+                .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(auth::authentifier)))
                 .build();
     }
 

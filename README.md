@@ -10,7 +10,7 @@ Java 21 / Spring Boot · React / TypeScript · PostgreSQL 16
 |---|---|---|
 | Authentification par rôle | US-01 | ✅ |
 | Ateliers, lignes & machines | US-02, US-04 | ✅ |
-| Personnel & équipes | US-03 | à faire |
+| Personnel, équipes & comptes | US-03 | ✅ |
 | Production & lots | US-05, US-06 | à faire |
 | Incidents | US-07 | à faire |
 | Maintenances | US-08 | à faire |
@@ -66,8 +66,15 @@ Ne pas activer le profil `demo` : ses mots de passe sont publics.
 | Gérer les ateliers | oui | non | non |
 | Gérer les lignes et machines | non | son atelier uniquement | non |
 
+## Personnel et comptes (administrateur uniquement)
+
+- Le responsable d'une équipe est choisi parmi ses membres ; il ne peut changer d'équipe ou être supprimé qu'une fois remplacé.
+- L'administrateur crée le compte d'accès d'un opérateur (identifiant, mot de passe).
+- Le profil n'est pas saisi : un opérateur qui dirige un atelier est « Responsable d'atelier », sinon « Opérateur ».
+- Changer un mot de passe ou supprimer un compte ferme immédiatement les sessions ouvertes.
+
 ## Compléments apportés au diagramme de classes
 
 - `LigneFabrication.libelle`, `LigneFabrication.etat` et `Machine.etat` : présents sur les maquettes, absents du diagramme.
-- Classe `Utilisateur` (login, mot de passe haché, rôle, opérateur lié) : nécessaire à US-01.
-- Un atelier ou une ligne peut être créé vide (le diagramme indique `1..*`), puisqu'on saisit le parent avant ses éléments.
+- Classe `Utilisateur` (login, mot de passe haché, administrateur ou non, opérateur lié) : nécessaire à US-01.
+- Un atelier, une ligne ou une équipe peut être créé vide (le diagramme indique `1..*`), puisqu'on saisit le parent avant ses éléments. Une équipe sans membre n'a donc pas encore de responsable.

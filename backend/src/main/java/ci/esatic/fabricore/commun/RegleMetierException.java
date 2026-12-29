@@ -15,6 +15,10 @@ public class RegleMetierException extends RuntimeException {
         return new RegleMetierException(HttpStatus.NOT_FOUND, message);
     }
 
+    public static RegleMetierException invalide(String message) {
+        return new RegleMetierException(HttpStatus.BAD_REQUEST, message);
+    }
+
     public static RegleMetierException conflit(String message) {
         return new RegleMetierException(HttpStatus.CONFLICT, message);
     }

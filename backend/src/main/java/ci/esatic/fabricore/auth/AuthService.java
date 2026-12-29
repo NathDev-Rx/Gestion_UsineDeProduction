@@ -6,18 +6,25 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Locale;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.authentication.AbstractAuthenticationToken;
+import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtClaimsSet;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
+import org.springframework.security.oauth2.server.resource.InvalidBearerTokenException;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Transactional(readOnly = true)
 public class AuthService {
+    private static final String VERSION = "version";
+
     private final UtilisateurRepository utilisateurs;
     private final AtelierRepository ateliers;
     private final PasswordEncoder encodeur;
@@ -42,19 +49,33 @@ public class AuthService {
         if (u == null || !valide) {
             throw RegleMetierException.nonAuthentifie("Identifiant ou mot de passe incorrect.");
         }
-        if (u.getRole() != demande.profil()) {
+        AuthController.Profil profil = profil(u);
+        if (profil.role() != demande.profil()) {
             throw RegleMetierException.interdit("Ce compte ne correspond pas au profil sélectionné.");
         }
         Instant maintenant = Instant.now();
         var contenu = JwtClaimsSet.builder()
                 .subject(u.getLogin())
-                .claim("role", u.getRole().name())
+                .claim(VERSION, u.getVersionJeton())
                 .issuedAt(maintenant)
                 .expiresAt(maintenant.plus(duree))
                 .build();
         String jeton = jwt.encode(JwtEncoderParameters.from(
                 JwsHeader.with(MacAlgorithm.HS256).build(), contenu)).getTokenValue();
-        return new AuthController.Session(jeton, profil(u));
+        return new AuthController.Session(jeton, profil);
+    }
+
+    /**
+     * Compte et rôle relus en base à chaque requête : suppression de compte, changement de mot de passe
+     * et nomination d'un responsable prennent effet sans attendre l'expiration du jeton.
+     */
+    AbstractAuthenticationToken authentifier(Jwt jeton) {
+        Utilisateur u = utilisateurs.findByLogin(jeton.getSubject()).orElse(null);
+        if (u == null || !(jeton.getClaim(VERSION) instanceof Number version)
+                || version.intValue() != u.getVersionJeton()) {
+            throw new InvalidBearerTokenException("Session révoquée.");
+        }
+        return new JwtAuthenticationToken(jeton, AuthorityUtils.createAuthorityList("ROLE_" + profil(u).role()));
     }
 
     public AuthController.Profil profil(String login) {
@@ -65,10 +86,12 @@ public class AuthService {
     private AuthController.Profil profil(Utilisateur u) {
         var operateur = u.getOperateur();
         if (operateur == null) {
-            return new AuthController.Profil(u.getLogin(), "Administrateur", u.getRole(), null, null);
+            return new AuthController.Profil(u.getLogin(), "Administrateur", Role.ADMIN, null, null);
         }
         String numAtelier = ateliers.findByResponsable(operateur).map(a -> a.getNumAtelier()).orElse(null);
-        return new AuthController.Profil(u.getLogin(), operateur.getNomComplet(), u.getRole(),
+        Role role = u.isAdministrateur() ? Role.ADMIN
+                : numAtelier != null ? Role.RESPONSABLE_ATELIER : Role.OPERATEUR;
+        return new AuthController.Profil(u.getLogin(), operateur.getNomComplet(), role,
                 operateur.getMatricule(), numAtelier);
     }
 }
